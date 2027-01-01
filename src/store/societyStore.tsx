@@ -1,0 +1,645 @@
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import { soundEngine } from '../utils/sound';
+import { SCENES } from '../data/scenesData';
+
+export type ParkingStatus = 'vacant' | 'occupied' | 'reserved' | 'unavailable';
+export type ParkingZoneId = 'P1' | 'P2' | 'PD' | 'VZ';
+export type LightingMode = 'day' | 'dusk' | 'evening';
+export type GateState = 'closed' | 'opening' | 'open' | 'closing';
+export type GateScenario = 'idle' | 'preapproved' | 'request' | 'delivery';
+
+export interface ParkingSlot {
+  id: string;
+  zone: ParkingZoneId;
+  zoneName: string;
+  row: number;
+  col: number;
+  status: ParkingStatus;
+  flatNumber?: string;
+  vehicleNumber?: string;
+  ownerType: 'Resident' | 'Visitor' | 'EV' | 'Service';
+  reservedNote?: string;
+}
+
+export interface GateLogEntry {
+  id: string;
+  timestamp: string;
+  vehicleNumber: string;
+  visitorName: string;
+  type: 'Pre-Approved' | 'Visitor Request' | 'Delivery' | 'Exit';
+  flat: string;
+  decision: 'Approved' | 'Rejected' | 'Exited';
+  assignedSlot?: string;
+}
+
+export interface ActiveVehicle {
+  plate: string;
+  name: string;
+  type: 'Pre-Approved' | 'Visitor Request' | 'Delivery';
+  hostFlat: string;
+  purpose: string;
+  vehicleStyle: 'sedan' | 'suv' | 'van';
+  color: string;
+  anprStatus: 'idle' | 'scanning' | 'matched' | 'unknown';
+  assignedSlot?: string;
+}
+
+const ZONE_META: Record<ParkingZoneId, { name: string; prefix: string }> = {
+  P1: { name: 'Tower A · Level P1', prefix: 'A' },
+  P2: { name: 'Tower B · Level P2', prefix: 'B' },
+  PD: { name: 'Podium Deck', prefix: 'P' },
+  VZ: { name: 'Visitor Zone', prefix: 'V' },
+};
+
+const STATE_CODES = ['GJ-01', 'GJ-05', 'MH-02', 'KA-01'];
+const LETTERS = ['HK', 'RJ', 'SM', 'DP', 'AK', 'BT', 'NV', 'PR'];
+
+function generateInitialSlots(): ParkingSlot[] {
+  const slots: ParkingSlot[] = [];
+  const zones: ParkingZoneId[] = ['P1', 'P2', 'PD', 'VZ'];
+
+  // Exact counts: 200 total -> 142 occupied, 46 vacant (free), 12 reserved = 58 available (vacant + reserved)
+  // Let's distribute cleanly per zone (50 each):
+  // P1: 38 occupied, 9 vacant, 3 reserved
+  // P2: 37 occupied, 10 vacant, 3 reserved
+  // PD: 35 occupied, 12 vacant, 3 reserved
+  // VZ: 32 occupied, 15 vacant, 3 reserved
+  // Total: 142 occupied, 46 unassigned vacant, 12 reserved => Total Available (Vacant pool): 58
+  const dist: Record<ParkingZoneId, { occ: number; res: number }> = {
+    P1: { occ: 38, res: 3 },
+    P2: { occ: 37, res: 3 },
+    PD: { occ: 35, res: 3 },
+    VZ: { occ: 32, res: 3 },
+  };
+
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  zones.forEach((zoneId) => {
+    const meta = ZONE_META[zoneId];
+    const indices = Array.from({ length: 50 }, (_, i) => i);
+    // Deterministic shuffle for natural looking layout
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+
+    const occSet = new Set(indices.slice(0, dist[zoneId].occ));
+    const resSet = new Set(indices.slice(dist[zoneId].occ, dist[zoneId].occ + dist[zoneId].res));
+
+    for (let i = 0; i < 50; i++) {
+      const num = String(i + 1).padStart(2, '0');
+      const id = `${meta.prefix}-${num}`;
+      const row = Math.floor(i / 10);
+      const col = i % 10;
+      const status: ParkingStatus = occSet.has(i) ? 'occupied' : resSet.has(i) ? 'reserved' : 'vacant';
+      const tower = zoneId === 'P1' ? 'A' : zoneId === 'P2' ? 'B' : zoneId === 'PD' ? 'C' : 'V';
+      const floor = Math.floor(rand() * 12) + 1;
+      const unit = String((Math.floor(rand() * 4) + 1)).padStart(2, '0');
+      const flatNumber = zoneId === 'VZ' ? (status === 'occupied' ? `Guest · ${['A', 'B', 'C'][Math.floor(rand() * 3)]}-${floor}${unit}` : undefined) : `${tower}-${floor}${unit}`;
+      const vehicleNumber =
+        status === 'occupied'
+          ? `${STATE_CODES[Math.floor(rand() * STATE_CODES.length)]}-${LETTERS[Math.floor(rand() * LETTERS.length)]}-${1000 + Math.floor(rand() * 8999)}`
+          : undefined;
+
+      slots.push({
+        id,
+        zone: zoneId,
+        zoneName: meta.name,
+        row,
+        col,
+        status,
+        flatNumber,
+        vehicleNumber,
+        ownerType: zoneId === 'VZ' ? 'Visitor' : i % 15 === 0 ? 'EV' : 'Resident',
+        reservedNote: status === 'reserved' ? (zoneId === 'VZ' ? 'Reserved · VIP / Senior Guest' : 'Reserved · Allocated EV / Accessible') : undefined,
+      });
+    }
+  });
+
+  return slots;
+}
+
+const INITIAL_LOGS: GateLogEntry[] = [
+  {
+    id: 'log-1',
+    timestamp: '13:42:18',
+    vehicleNumber: 'GJ-01-HK-4821',
+    visitorName: 'Meera Shah (Resident)',
+    type: 'Pre-Approved',
+    flat: 'A-604',
+    decision: 'Approved',
+    assignedSlot: 'A-12',
+  },
+  {
+    id: 'log-2',
+    timestamp: '13:36:05',
+    vehicleNumber: 'GJ-01-DL-9034',
+    visitorName: 'FreshKart Courier',
+    type: 'Delivery',
+    flat: 'B-203',
+    decision: 'Approved',
+    assignedSlot: 'V-08',
+  },
+  {
+    id: 'log-3',
+    timestamp: '13:21:49',
+    vehicleNumber: 'MH-02-RJ-1190',
+    visitorName: 'Unverified Sales Visit',
+    type: 'Visitor Request',
+    flat: 'C-501',
+    decision: 'Rejected',
+  },
+];
+
+function nowTimeStr() {
+  const d = new Date();
+  return d.toTimeString().slice(0, 8);
+}
+
+interface SocietyContextValue {
+  sceneIndex: number;
+  setSceneIndex: (index: number) => void;
+  nextScene: () => void;
+  prevScene: () => void;
+  lighting: LightingMode;
+  setLighting: (mode: LightingMode) => void;
+  muted: boolean;
+  toggleMute: () => void;
+  // Parking state
+  slots: ParkingSlot[];
+  selectedSlotId: string | null;
+  setSelectedSlotId: (id: string | null) => void;
+  zoneFilter: ParkingZoneId | 'ALL';
+  setZoneFilter: (z: ParkingZoneId | 'ALL') => void;
+  parkingStats: {
+    total: number;
+    occupied: number;
+    vacantAvailable: number; // vacant + reserved (58 initially)
+    unassignedVacant: number; // strictly green (46 initially)
+    reserved: number; // gold (12 initially)
+    unavailable: number;
+    visitorAvailable: number;
+  };
+  toggleSlotStatus: (id: string, status: ParkingStatus) => void;
+  // Gate state
+  gateState: GateState;
+  scenario: GateScenario;
+  scenarioStep: number;
+  vehicleProgress: number; // 0 = far approach, 0.45 = at gate/ANPR, 1.0 = entered inside
+  activeVehicle: ActiveVehicle;
+  pendingApproval: boolean;
+  gateMessage: string;
+  gateLogs: GateLogEntry[];
+  runScenario: (scenario: Exclude<GateScenario, 'idle'>) => void;
+  decideVisitorApproval: (approved: boolean) => void;
+  simulateVehicleExit: () => void;
+  resetDemo: () => void;
+  lastEnteredSlot: string | null;
+}
+
+const DEFAULT_VEHICLE: ActiveVehicle = {
+  plate: 'GJ-01-SM-2027',
+  name: 'Aarav Patel',
+  type: 'Pre-Approved',
+  hostFlat: 'A-804',
+  purpose: 'Family Guest Visit',
+  vehicleStyle: 'suv',
+  color: '#F4F0E7',
+  anprStatus: 'idle',
+};
+
+const SocietyContext = createContext<SocietyContextValue | null>(null);
+
+export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [sceneIndex, setSceneIndexRaw] = useState(0);
+  const [lighting, setLighting] = useState<LightingMode>('day');
+  const [muted, setMuted] = useState(false);
+
+  const [slots, setSlots] = useState<ParkingSlot[]>(() => generateInitialSlots());
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [zoneFilter, setZoneFilter] = useState<ParkingZoneId | 'ALL'>('ALL');
+
+  const [gateState, setGateState] = useState<GateState>('closed');
+  const [scenario, setScenario] = useState<GateScenario>('idle');
+  const [scenarioStep, setScenarioStep] = useState(0);
+  const [vehicleProgress, setVehicleProgress] = useState(0.18);
+  const [activeVehicle, setActiveVehicle] = useState<ActiveVehicle>(DEFAULT_VEHICLE);
+  const [pendingApproval, setPendingApproval] = useState(false);
+  const [gateMessage, setGateMessage] = useState('Gate closed. Select a demo scenario to begin.');
+  const [gateLogs, setGateLogs] = useState<GateLogEntry[]>(INITIAL_LOGS);
+  const [lastEnteredSlot, setLastEnteredSlot] = useState<string | null>(null);
+
+  const timersRef = useRef<number[]>([]);
+  const clearTimers = () => {
+    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current = [];
+  };
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  };
+
+  useEffect(() => () => clearTimers(), []);
+
+  const setSceneIndex = useCallback((idx: number) => {
+    const clamped = Math.max(0, Math.min(SCENES.length - 1, idx));
+    setSceneIndexRaw(clamped);
+    soundEngine.playTransition();
+  }, []);
+
+  const nextScene = useCallback(() => {
+    setSceneIndexRaw((prev) => {
+      const n = Math.min(SCENES.length - 1, prev + 1);
+      if (n !== prev) soundEngine.playTransition();
+      return n;
+    });
+  }, []);
+
+  const prevScene = useCallback(() => {
+    setSceneIndexRaw((prev) => {
+      const n = Math.max(0, prev - 1);
+      if (n !== prev) soundEngine.playTransition();
+      return n;
+    });
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      soundEngine.muted = next;
+      if (!next) soundEngine.playClick();
+      return next;
+    });
+  }, []);
+
+  const parkingStats = React.useMemo(() => {
+    let occupied = 0;
+    let unassignedVacant = 0;
+    let reserved = 0;
+    let unavailable = 0;
+    let visitorAvailable = 0;
+    slots.forEach((s) => {
+      if (s.status === 'occupied') occupied++;
+      else if (s.status === 'vacant') {
+        unassignedVacant++;
+        if (s.zone === 'VZ') visitorAvailable++;
+      } else if (s.status === 'reserved') {
+        reserved++;
+        if (s.zone === 'VZ') visitorAvailable++;
+      } else unavailable++;
+    });
+    return {
+      total: slots.length,
+      occupied,
+      vacantAvailable: unassignedVacant + reserved,
+      unassignedVacant,
+      reserved,
+      unavailable,
+      visitorAvailable,
+    };
+  }, [slots]);
+
+  const toggleSlotStatus = useCallback((id: string, status: ParkingStatus) => {
+    soundEngine.playClick();
+    setSlots((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              status,
+              vehicleNumber: status === 'occupied' ? s.vehicleNumber || 'GJ-01-DM-4040' : undefined,
+              flatNumber: status === 'occupied' ? s.flatNumber || 'Demo Allocation' : s.zone === 'VZ' ? undefined : s.flatNumber,
+            }
+          : s
+      )
+    );
+  }, []);
+
+  // Occupy a free visitor slot when an approved demo vehicle enters
+  const assignNextFreeSlot = useCallback((vehicle: ActiveVehicle): string | undefined => {
+    let assigned: string | undefined;
+    setSlots((prev) => {
+      const idx = prev.findIndex((s) => s.zone === 'VZ' && s.status === 'vacant');
+      const fallbackIdx = idx !== -1 ? idx : prev.findIndex((s) => s.status === 'vacant');
+      if (fallbackIdx === -1) return prev;
+      assigned = prev[fallbackIdx].id;
+      const copy = [...prev];
+      copy[fallbackIdx] = {
+        ...copy[fallbackIdx],
+        status: 'occupied',
+        flatNumber: `Guest · ${vehicle.hostFlat}`,
+        vehicleNumber: vehicle.plate,
+      };
+      return copy;
+    });
+    if (assigned) setLastEnteredSlot(assigned);
+    return assigned;
+  }, []);
+
+  const openGateAndDriveIn = useCallback(
+    (vehicle: ActiveVehicle, logType: GateLogEntry['type'], finalStep: number) => {
+      setGateState('opening');
+      soundEngine.playGateServo();
+      setGateMessage('Access verified — boom barrier & sliding gate opening.');
+      setScenarioStep(finalStep - 2);
+
+      later(() => {
+        setGateState('open');
+        setVehicleProgress(1.0);
+        setScenarioStep(finalStep - 1);
+        setGateMessage(`${vehicle.plate} entering society — LED display & slot inventory updating.`);
+      }, 1050);
+
+      later(() => {
+        let chosenSlot = 'V-14';
+        setSlots((prev) => {
+          const idx = prev.findIndex((s) => s.zone === 'VZ' && s.status === 'vacant');
+          const fallbackIdx = idx !== -1 ? idx : prev.findIndex((s) => s.status === 'vacant');
+          if (fallbackIdx === -1) return prev;
+          chosenSlot = prev[fallbackIdx].id;
+          const copy = [...prev];
+          copy[fallbackIdx] = {
+            ...copy[fallbackIdx],
+            status: 'occupied',
+            flatNumber: `Guest · ${vehicle.hostFlat}`,
+            vehicleNumber: vehicle.plate,
+          };
+          return copy;
+        });
+        setLastEnteredSlot(chosenSlot);
+        setGateLogs((prev) => [
+          {
+            id: `log-${Date.now()}`,
+            timestamp: nowTimeStr(),
+            vehicleNumber: vehicle.plate,
+            visitorName: vehicle.name,
+            type: logType,
+            flat: vehicle.hostFlat,
+            decision: 'Approved',
+            assignedSlot: chosenSlot,
+          },
+          ...prev.slice(0, 14),
+        ]);
+        setScenarioStep(finalStep);
+        setGateMessage(`Entry logged · Slot ${chosenSlot} assigned · Gate securing.`);
+        setGateState('closing');
+      }, 3100);
+
+      later(() => {
+        setGateState('closed');
+      }, 4500);
+    },
+    []
+  );
+
+  const runScenario = useCallback(
+    (nextScenario: Exclude<GateScenario, 'idle'>) => {
+      clearTimers();
+      setPendingApproval(false);
+      setGateState('closed');
+      setScenario(nextScenario);
+      setScenarioStep(1);
+      setVehicleProgress(0.06);
+      soundEngine.playClick();
+
+      if (nextScenario === 'preapproved') {
+        const v: ActiveVehicle = {
+          plate: 'GJ-01-SM-2027',
+          name: 'Aarav Patel',
+          type: 'Pre-Approved',
+          hostFlat: 'A-804',
+          purpose: 'Pre-Approved Family Guest',
+          vehicleStyle: 'suv',
+          color: '#F4F0E7',
+          anprStatus: 'idle',
+        };
+        setActiveVehicle(v);
+        setGateMessage('Scenario A: Pre-approved visitor approaching main gate...');
+
+        later(() => {
+          setVehicleProgress(0.42);
+          setActiveVehicle((prev) => ({ ...prev, anprStatus: 'scanning' }));
+          setScenarioStep(2);
+          soundEngine.playScan();
+          setGateMessage('ANPR camera scanning license plate GJ-01-SM-2027...');
+        }, 650);
+
+        later(() => {
+          setActiveVehicle((prev) => ({ ...prev, anprStatus: 'matched' }));
+          setScenarioStep(3);
+          soundEngine.playApprove();
+          setGateMessage('Pre-approved pass matched for Flat A-804. Verifying parking...');
+        }, 1900);
+
+        later(() => {
+          setScenarioStep(4);
+          openGateAndDriveIn(v, 'Pre-Approved', 7);
+        }, 2900);
+      } else if (nextScenario === 'request') {
+        const v: ActiveVehicle = {
+          plate: 'MH-02-KV-7741',
+          name: 'Rohan Desai',
+          type: 'Visitor Request',
+          hostFlat: 'B-502',
+          purpose: 'Unscheduled Business Meeting',
+          vehicleStyle: 'sedan',
+          color: '#2B3A35',
+          anprStatus: 'idle',
+        };
+        setActiveVehicle(v);
+        setGateMessage('Scenario B: Unknown vehicle approaching visitor lane...');
+
+        later(() => {
+          setVehicleProgress(0.42);
+          setActiveVehicle((prev) => ({ ...prev, anprStatus: 'scanning' }));
+          setScenarioStep(2);
+          soundEngine.playScan();
+          setGateMessage('Plate not found in resident/pre-approved registry.');
+        }, 650);
+
+        later(() => {
+          setActiveVehicle((prev) => ({ ...prev, anprStatus: 'unknown' }));
+          setScenarioStep(3);
+          setPendingApproval(true);
+          setGateMessage('Awaiting resident decision for Flat B-502. Click Approve or Reject.');
+        }, 1850);
+      } else if (nextScenario === 'delivery') {
+        const v: ActiveVehicle = {
+          plate: 'GJ-01-DL-5520',
+          name: 'UrbanDrop Express',
+          type: 'Delivery',
+          hostFlat: 'C-301',
+          purpose: 'Parcel Delivery · OTP Verified',
+          vehicleStyle: 'van',
+          color: '#C87855',
+          anprStatus: 'idle',
+        };
+        setActiveVehicle(v);
+        setGateMessage('Scenario C: Delivery vehicle arriving at gate...');
+
+        later(() => {
+          setVehicleProgress(0.42);
+          setActiveVehicle((prev) => ({ ...prev, anprStatus: 'scanning' }));
+          setScenarioStep(2);
+          soundEngine.playScan();
+          setGateMessage('Guard logging courier ID & package details...');
+        }, 650);
+
+        later(() => {
+          setActiveVehicle((prev) => ({ ...prev, anprStatus: 'matched' }));
+          setScenarioStep(3);
+          soundEngine.playApprove();
+          setGateMessage('Resident C-301 notified — Drop-off approved (15-min pass).');
+        }, 1900);
+
+        later(() => {
+          openGateAndDriveIn(v, 'Delivery', 6);
+        }, 2800);
+      }
+    },
+    [openGateAndDriveIn]
+  );
+
+  const decideVisitorApproval = useCallback(
+    (approved: boolean) => {
+      if (!pendingApproval) return;
+      setPendingApproval(false);
+      if (approved) {
+        soundEngine.playApprove();
+        setActiveVehicle((prev) => ({ ...prev, anprStatus: 'matched' }));
+        setGateMessage('Resident B-502 APPROVED entry. Opening barrier & gate...');
+        setScenarioStep(4);
+        later(() => {
+          openGateAndDriveIn(activeVehicle, 'Visitor Request', 7);
+        }, 400);
+      } else {
+        soundEngine.playReject();
+        setGateState('closed');
+        setScenarioStep(5);
+        setGateMessage('Resident B-502 REJECTED entry. Gate remains closed. Logged.');
+        setGateLogs((prev) => [
+          {
+            id: `log-${Date.now()}`,
+            timestamp: nowTimeStr(),
+            vehicleNumber: activeVehicle.plate,
+            visitorName: activeVehicle.name,
+            type: 'Visitor Request',
+            flat: activeVehicle.hostFlat,
+            decision: 'Rejected',
+          },
+          ...prev.slice(0, 14),
+        ]);
+      }
+    },
+    [pendingApproval, activeVehicle, openGateAndDriveIn]
+  );
+
+  const simulateVehicleExit = useCallback(() => {
+    soundEngine.playClick();
+    let freedSlot: string | undefined;
+    let freedPlate = 'GJ-01-XX-0000';
+    setSlots((prev) => {
+      // Prefer freeing lastEnteredSlot, else any occupied visitor slot, else any occupied slot
+      let idx = lastEnteredSlot ? prev.findIndex((s) => s.id === lastEnteredSlot && s.status === 'occupied') : -1;
+      if (idx === -1) idx = prev.findIndex((s) => s.zone === 'VZ' && s.status === 'occupied');
+      if (idx === -1) idx = prev.findIndex((s) => s.status === 'occupied');
+      if (idx === -1) return prev;
+      freedSlot = prev[idx].id;
+      freedPlate = prev[idx].vehicleNumber || freedPlate;
+      const copy = [...prev];
+      copy[idx] = {
+        ...copy[idx],
+        status: 'vacant',
+        vehicleNumber: undefined,
+        flatNumber: copy[idx].zone === 'VZ' ? undefined : copy[idx].flatNumber,
+      };
+      return copy;
+    });
+    if (freedSlot) {
+      setLastEnteredSlot(null);
+      setGateLogs((prev) => [
+        {
+          id: `log-${Date.now()}`,
+          timestamp: nowTimeStr(),
+          vehicleNumber: freedPlate,
+          visitorName: 'Departing Vehicle',
+          type: 'Exit',
+          flat: `Slot ${freedSlot}`,
+          decision: 'Exited',
+          assignedSlot: freedSlot,
+        },
+        ...prev.slice(0, 14),
+      ]);
+      setGateMessage(`Vehicle exited · Slot ${freedSlot} freed · LED board updated.`);
+      soundEngine.playGateServo();
+      setGateState('opening');
+      later(() => setGateState('open'), 800);
+      later(() => setGateState('closing'), 2200);
+      later(() => setGateState('closed'), 3200);
+    }
+  }, [lastEnteredSlot]);
+
+  const resetDemo = useCallback(() => {
+    clearTimers();
+    soundEngine.playClick();
+    setSlots(generateInitialSlots());
+    setSelectedSlotId(null);
+    setZoneFilter('ALL');
+    setGateState('closed');
+    setScenario('idle');
+    setScenarioStep(0);
+    setVehicleProgress(0.18);
+    setActiveVehicle(DEFAULT_VEHICLE);
+    setPendingApproval(false);
+    setGateMessage('Demo reset to baseline: 200 total, 142 occupied, 58 available.');
+    setGateLogs(INITIAL_LOGS);
+    setLastEnteredSlot(null);
+  }, []);
+
+  return (
+    <SocietyContext.Provider
+      value={{
+        sceneIndex,
+        setSceneIndex,
+        nextScene,
+        prevScene,
+        lighting,
+        setLighting,
+        muted,
+        toggleMute,
+        slots,
+        selectedSlotId,
+        setSelectedSlotId,
+        zoneFilter,
+        setZoneFilter,
+        parkingStats,
+        toggleSlotStatus,
+        gateState,
+        scenario,
+        scenarioStep,
+        vehicleProgress,
+        activeVehicle,
+        pendingApproval,
+        gateMessage,
+        gateLogs,
+        runScenario,
+        decideVisitorApproval,
+        simulateVehicleExit,
+        resetDemo,
+        lastEnteredSlot,
+      }}
+    >
+      {children}
+    </SocietyContext.Provider>
+  );
+};
+
+export function useSociety() {
+  const ctx = useContext(SocietyContext);
+  if (!ctx) throw new Error('useSociety must be used inside SocietyProvider');
+  return ctx;
+}
