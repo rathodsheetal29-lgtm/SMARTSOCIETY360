@@ -19,6 +19,7 @@ import { useSociety, LightingMode } from '../store/societyStore';
 import { SCENES } from '../data/scenesData';
 import { GatePanel } from './panels/GatePanel';
 import { DeliveryDemoPanel } from './panels/DeliveryDemoPanel';
+import { HardwareDemoPanel } from './panels/HardwareDemoPanel';
 import { ParkingPanel } from './panels/ParkingPanel';
 import { ResidentAppPanel } from './panels/ResidentAppPanel';
 import { MaintenancePanel } from './panels/MaintenancePanel';
@@ -66,7 +67,7 @@ export const PresentationHUD: React.FC = () => {
 
   // Trigger a gentle live gate opening when arriving at the Finale scene
   useEffect(() => {
-    if (sceneIndex === 14) {
+    if (sceneIndex === 15) {
       const t = window.setTimeout(() => runScenario('preapproved'), 900);
       return () => window.clearTimeout(t);
     }
@@ -94,6 +95,8 @@ export const PresentationHUD: React.FC = () => {
         return <GatePanel />;
       case 'delivery-demo':
         return <DeliveryDemoPanel />;
+      case 'hardware-demo':
+        return <HardwareDemoPanel />;
       case 'parking':
         return <ParkingPanel />;
       case 'resident-app':

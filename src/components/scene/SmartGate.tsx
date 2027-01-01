@@ -131,7 +131,7 @@ const BrandSign: React.FC = () => {
 };
 
 export const SmartGate: React.FC = () => {
-  const { gateState, vehicleProgress, activeVehicle, parkingStats, lighting, sceneIndex } = useSociety();
+  const { gateState, vehicleProgress, activeVehicle, parkingStats, lighting, sceneIndex, hardware } = useSociety();
   const nightGlow = lighting !== 'day';
 
   const barrierRef = useRef<THREE.Group>(null);
@@ -178,7 +178,7 @@ export const SmartGate: React.FC = () => {
     // ANPR scan cone pulse
     if (scanConeRef.current) {
       const scanning = activeVehicle.anprStatus === 'scanning';
-      scanConeRef.current.visible = scanning || sceneIndex === 1 || sceneIndex === 7;
+      scanConeRef.current.visible = scanning || sceneIndex === 1 || sceneIndex === 3 || sceneIndex === 8;
       const mat = scanConeRef.current.material as THREE.MeshBasicMaterial;
       if (scanning) {
         mat.color.set('#E9A23B');
@@ -457,6 +457,56 @@ export const SmartGate: React.FC = () => {
           </group>
         ))
       )}
+
+      {/* ENTRY RFID Reader Pedestal (with Live Status LED) */}
+      <group position={[-4.55, 0, 5.2]}>
+        <mesh position={[0, 0.9, 0]} castShadow>
+          <boxGeometry args={[0.34, 1.8, 0.24]} />
+          <meshStandardMaterial color="#202321" roughness={0.45} metalness={0.5} />
+        </mesh>
+        <mesh position={[0.18, 1.38, 0]}>
+          <boxGeometry args={[0.05, 0.45, 0.18]} />
+          <meshStandardMaterial
+            color={hardware.entryRfid === 'online' ? '#3FA67A' : '#E65D42'}
+            emissive={hardware.entryRfid === 'online' ? '#3FA67A' : '#E65D42'}
+            emissiveIntensity={1.9}
+          />
+        </mesh>
+      </group>
+
+      {/* EXIT RFID Reader Pedestal (with Live Status LED) */}
+      <group position={[4.55, 0, -2.4]}>
+        <mesh position={[0, 0.9, 0]} castShadow>
+          <boxGeometry args={[0.34, 1.8, 0.24]} />
+          <meshStandardMaterial color="#202321" roughness={0.45} metalness={0.5} />
+        </mesh>
+        <mesh position={[-0.18, 1.38, 0]}>
+          <boxGeometry args={[0.05, 0.45, 0.18]} />
+          <meshStandardMaterial
+            color={hardware.exitRfid === 'online' ? '#3FA67A' : '#E65D42'}
+            emissive={hardware.exitRfid === 'online' ? '#3FA67A' : '#E65D42'}
+            emissiveIntensity={1.9}
+          />
+        </mesh>
+      </group>
+
+      {/* CCTV Dome Camera mounted under gate canopy */}
+      <group position={[-5.4, 3.72, 1.8]}>
+        <mesh>
+          <cylinderGeometry args={[0.16, 0.16, 0.18, 14]} />
+          <meshStandardMaterial color="#202321" roughness={0.3} metalness={0.7} />
+        </mesh>
+        <mesh position={[0, -0.1, 0]}>
+          <sphereGeometry args={[0.13, 14, 12]} />
+          <meshStandardMaterial
+            color={hardware.cctv === 'online' ? '#3FA67A' : '#E65D42'}
+            emissive={hardware.cctv === 'online' ? '#3FA67A' : '#E65D42'}
+            emissiveIntensity={1.1}
+            roughness={0.1}
+            metalness={0.8}
+          />
+        </mesh>
+      </group>
     </group>
   );
 };

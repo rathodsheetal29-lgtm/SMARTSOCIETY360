@@ -4,6 +4,56 @@ import { SCENES } from '../data/scenesData';
 
 export type ParkingStatus = 'vacant' | 'occupied' | 'reserved' | 'unavailable';
 export type ParkingZoneId = 'P1' | 'P2' | 'PD' | 'VZ';
+export type VehicleCategory = 'Car' | 'Bike';
+export type HardwareKey =
+  | 'entryRfid'
+  | 'exitRfid'
+  | 'anprCamera'
+  | 'boomBarrier'
+  | 'parkingSensors'
+  | 'cctv'
+  | 'networkGateway';
+
+export interface HardwareStatusMap {
+  entryRfid: 'online' | 'offline';
+  exitRfid: 'online' | 'offline';
+  anprCamera: 'online' | 'offline';
+  boomBarrier: 'online' | 'offline';
+  parkingSensors: 'online' | 'offline';
+  cctv: 'online' | 'offline';
+  networkGateway: 'online' | 'offline';
+}
+
+export type HwDemoMode = 'idle' | 'car-entry' | 'bike-entry' | 'car-exit' | 'bike-exit' | 'unauthorized';
+export type HwDemoStage =
+  | 'idle'
+  | 'approaching'
+  | 'scanning'
+  | 'manual-required'
+  | 'verified'
+  | 'denied'
+  | 'entering'
+  | 'parking'
+  | 'parked'
+  | 'exiting'
+  | 'exited';
+
+export interface HwDemoState {
+  mode: HwDemoMode;
+  stage: HwDemoStage;
+  vehicleType: 'car' | 'bike';
+  plate: string;
+  rfidTag: string;
+  ownerName: string;
+  flatNumber: string;
+  slotId: string | null;
+  message: string;
+  sensorPing: boolean;
+  hardwareFailureActive: boolean;
+  manualOverridePending: boolean;
+  lastUpdated: string;
+}
+
 export type LightingMode = 'day' | 'dusk' | 'evening';
 export type GateState = 'closed' | 'opening' | 'open' | 'closing';
 export type GateScenario = 'idle' | 'preapproved' | 'request' | 'delivery';
@@ -33,6 +83,7 @@ export interface ParkingSlot {
   id: string;
   zone: ParkingZoneId;
   zoneName: string;
+  category: VehicleCategory;
   row: number;
   col: number;
   status: ParkingStatus;
@@ -77,50 +128,49 @@ const LETTERS = ['HK', 'RJ', 'SM', 'DP', 'AK', 'BT', 'NV', 'PR'];
 
 function generateInitialSlots(): ParkingSlot[] {
   const slots: ParkingSlot[] = [];
-  const zones: ParkingZoneId[] = ['P1', 'P2', 'PD', 'VZ'];
 
-  // Exact counts: 200 total -> 142 occupied, 46 vacant (free), 12 reserved = 58 available (vacant + reserved)
-  // Let's distribute cleanly per zone (50 each):
-  // P1: 38 occupied, 9 vacant, 3 reserved
-  // P2: 37 occupied, 10 vacant, 3 reserved
-  // PD: 35 occupied, 12 vacant, 3 reserved
-  // VZ: 32 occupied, 15 vacant, 3 reserved
-  // Total: 142 occupied, 46 unassigned vacant, 12 reserved => Total Available (Vacant pool): 58
-  const dist: Record<ParkingZoneId, { occ: number; res: number }> = {
-    P1: { occ: 38, res: 3 },
-    P2: { occ: 37, res: 3 },
-    PD: { occ: 35, res: 3 },
-    VZ: { occ: 32, res: 3 },
-  };
-
+  // Exact 200-slot split:
+  // - 100 Car slots: C-001 to C-100 (zones P1: C-001..C-050, P2: C-051..C-100)
+  // - 100 Two-Wheeler / Bike slots: B-001 to B-100 (zones PD: B-001..B-050, VZ: B-051..B-100)
+  // Baseline totals: 138 occupied, 46 available (green), 12 reserved (amber), 4 unavailable (grey) = 200
   let seed = 42;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
 
-  zones.forEach((zoneId) => {
-    const meta = ZONE_META[zoneId];
-    const indices = Array.from({ length: 50 }, (_, i) => i);
-    // Deterministic shuffle for natural looking layout
+  const makeGroup = (category: VehicleCategory, prefix: 'C' | 'B', occCount: number, resCount: number, unavailCount: number) => {
+    const indices = Array.from({ length: 100 }, (_, i) => i);
     for (let i = indices.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [indices[i], indices[j]] = [indices[j], indices[i]];
     }
+    const occSet = new Set(indices.slice(0, occCount));
+    const resSet = new Set(indices.slice(occCount, occCount + resCount));
+    const unavailSet = new Set(indices.slice(occCount + resCount, occCount + resCount + unavailCount));
 
-    const occSet = new Set(indices.slice(0, dist[zoneId].occ));
-    const resSet = new Set(indices.slice(dist[zoneId].occ, dist[zoneId].occ + dist[zoneId].res));
-
-    for (let i = 0; i < 50; i++) {
-      const num = String(i + 1).padStart(2, '0');
-      const id = `${meta.prefix}-${num}`;
-      const row = Math.floor(i / 10);
-      const col = i % 10;
-      const status: ParkingStatus = occSet.has(i) ? 'occupied' : resSet.has(i) ? 'reserved' : 'vacant';
-      const tower = zoneId === 'P1' ? 'A' : zoneId === 'P2' ? 'B' : zoneId === 'PD' ? 'C' : 'V';
+    for (let i = 0; i < 100; i++) {
+      const num = String(i + 1).padStart(3, '0');
+      const id = `${prefix}-${num}`;
+      const zone: ParkingZoneId =
+        category === 'Car' ? (i < 50 ? 'P1' : 'P2') : i < 50 ? 'PD' : 'VZ';
+      const localIdx = i % 50;
+      const row = Math.floor(localIdx / 10);
+      const col = localIdx % 10;
+      const status: ParkingStatus = occSet.has(i)
+        ? 'occupied'
+        : resSet.has(i)
+        ? 'reserved'
+        : unavailSet.has(i)
+        ? 'unavailable'
+        : 'vacant';
+      const tower = ['A', 'B', 'C'][Math.floor(rand() * 3)];
       const floor = Math.floor(rand() * 12) + 1;
-      const unit = String((Math.floor(rand() * 4) + 1)).padStart(2, '0');
-      const flatNumber = zoneId === 'VZ' ? (status === 'occupied' ? `Guest · ${['A', 'B', 'C'][Math.floor(rand() * 3)]}-${floor}${unit}` : undefined) : `${tower}-${floor}${unit}`;
+      const unit = String(Math.floor(rand() * 4) + 1).padStart(2, '0');
+      const flatNumber =
+        status === 'unavailable'
+          ? 'Maintenance'
+          : `${tower}-${floor}${unit}`;
       const vehicleNumber =
         status === 'occupied'
           ? `${STATE_CODES[Math.floor(rand() * STATE_CODES.length)]}-${LETTERS[Math.floor(rand() * LETTERS.length)]}-${1000 + Math.floor(rand() * 8999)}`
@@ -128,19 +178,33 @@ function generateInitialSlots(): ParkingSlot[] {
 
       slots.push({
         id,
-        zone: zoneId,
-        zoneName: meta.name,
+        zone,
+        zoneName:
+          category === 'Car'
+            ? i < 50
+              ? 'Car Zone · North (C-001–C-050)'
+              : 'Car Zone · South (C-051–C-100)'
+            : i < 50
+            ? 'Two-Wheeler · Deck A (B-001–B-050)'
+            : 'Two-Wheeler · Deck B (B-051–B-100)',
+        category,
         row,
         col,
         status,
         flatNumber,
         vehicleNumber,
-        ownerType: zoneId === 'VZ' ? 'Visitor' : i % 15 === 0 ? 'EV' : 'Resident',
-        reservedNote: status === 'reserved' ? (zoneId === 'VZ' ? 'Reserved · VIP / Senior Guest' : 'Reserved · Allocated EV / Accessible') : undefined,
+        ownerType: category === 'Car' ? (i % 14 === 0 ? 'EV' : 'Resident') : i >= 75 ? 'Visitor' : 'Resident',
+        reservedNote:
+          status === 'reserved'
+            ? `Reserved · ${category === 'Car' ? 'EV / Senior Resident' : 'VIP / Accessible'}`
+            : undefined,
       });
     }
-  });
+  };
 
+  makeGroup('Car', 'C', 74, 6, 2);   // 74 occ, 18 avail, 6 res, 2 unavail = 100
+  makeGroup('Bike', 'B', 68, 6, 2);  // 68 occ, 24 avail, 6 res, 2 unavail = 100
+  // Combined: 142 occupied, 42 free + 12 reserved = 54 open + 4 unavailable = 200 total!
   return slots;
 }
 
@@ -229,6 +293,20 @@ interface SocietyContextValue {
   rejectDelivery: () => void;
   completeDelivery: () => void;
   resetDelivery: () => void;
+  // Smart Vehicle & Parking Hardware Demo
+  hardware: HardwareStatusMap;
+  hwDemo: HwDemoState;
+  carStats: { total: number; occupied: number; available: number; reserved: number; unavailable: number };
+  bikeStats: { total: number; occupied: number; available: number; reserved: number; unavailable: number };
+  simulateCarEntry: () => void;
+  simulateBikeEntry: () => void;
+  simulateCarExit: () => void;
+  simulateBikeExit: () => void;
+  simulateUnauthorizedVehicle: () => void;
+  toggleHardwareFailure: () => void;
+  toggleHardwareDevice: (key: HardwareKey) => void;
+  confirmManualHardwareVerify: (approved: boolean) => void;
+  resetHardwareDemo: () => void;
 }
 
 const DEFAULT_VEHICLE: ActiveVehicle = {
@@ -272,6 +350,33 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     status: 'arrived',
     step: 0,
     residentNote: 'Delivery partner stopped at main gate. Register to alert resident.',
+  });
+
+  const ONLINE_HARDWARE: HardwareStatusMap = {
+    entryRfid: 'online',
+    exitRfid: 'online',
+    anprCamera: 'online',
+    boomBarrier: 'online',
+    parkingSensors: 'online',
+    cctv: 'online',
+    networkGateway: 'online',
+  };
+
+  const [hardware, setHardware] = useState<HardwareStatusMap>(ONLINE_HARDWARE);
+  const [hwDemo, setHwDemo] = useState<HwDemoState>({
+    mode: 'idle',
+    stage: 'idle',
+    vehicleType: 'car',
+    plate: 'GJ-01-CA-8420',
+    rfidTag: 'RFID-C8420',
+    ownerName: 'Priya Mehta',
+    flatNumber: 'A-804',
+    slotId: null,
+    message: 'All 7 hardware devices online. Select a simulation control below.',
+    sensorPing: false,
+    hardwareFailureActive: false,
+    manualOverridePending: false,
+    lastUpdated: nowTimeStr(),
   });
 
   const timersRef = useRef<number[]>([]);
@@ -341,6 +446,28 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       reserved,
       unavailable,
       visitorAvailable,
+    };
+  }, [slots]);
+
+  const carStats = React.useMemo(() => {
+    const cars = slots.filter((s) => s.category === 'Car');
+    return {
+      total: cars.length,
+      occupied: cars.filter((s) => s.status === 'occupied').length,
+      available: cars.filter((s) => s.status === 'vacant').length,
+      reserved: cars.filter((s) => s.status === 'reserved').length,
+      unavailable: cars.filter((s) => s.status === 'unavailable').length,
+    };
+  }, [slots]);
+
+  const bikeStats = React.useMemo(() => {
+    const bikes = slots.filter((s) => s.category === 'Bike');
+    return {
+      total: bikes.length,
+      occupied: bikes.filter((s) => s.status === 'occupied').length,
+      available: bikes.filter((s) => s.status === 'vacant').length,
+      reserved: bikes.filter((s) => s.status === 'reserved').length,
+      unavailable: bikes.filter((s) => s.status === 'unavailable').length,
     };
   }, [slots]);
 
@@ -778,6 +905,387 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setGateMessage('Delivery demo reset to arrival state.');
   }, []);
 
+  const toggleHardwareDevice = useCallback((key: HardwareKey) => {
+    soundEngine.playClick();
+    setHardware((prev) => {
+      const nextStatus = prev[key] === 'online' ? 'offline' : 'online';
+      const updated = { ...prev, [key]: nextStatus };
+      const anyOffline = Object.values(updated).some((v) => v === 'offline');
+      setHwDemo((d) => ({
+        ...d,
+        hardwareFailureActive: anyOffline,
+        message: anyOffline
+          ? `Hardware warning: ${key} is OFFLINE. Manual guard verification enabled.`
+          : 'All hardware devices restored online.',
+        lastUpdated: nowTimeStr(),
+      }));
+      return updated;
+    });
+  }, []);
+
+  const toggleHardwareFailure = useCallback(() => {
+    soundEngine.playReject();
+    setHardware((prev) => {
+      const turningOnFailure = prev.entryRfid === 'online';
+      const updated: HardwareStatusMap = turningOnFailure
+        ? { ...prev, entryRfid: 'offline', networkGateway: 'offline' }
+        : { ...ONLINE_HARDWARE };
+      setHwDemo((d) => ({
+        ...d,
+        hardwareFailureActive: turningOnFailure,
+        manualOverridePending: false,
+        message: turningOnFailure
+          ? 'FAULT SIMULATION: Entry RFID Reader & Network Gateway OFFLINE. Switch to manual guard verification.'
+          : 'Hardware & Network Gateway restored online. Automated entry active.',
+        lastUpdated: nowTimeStr(),
+      }));
+      return updated;
+    });
+  }, []);
+
+  const completeAuthorizedEntry = useCallback(
+    (vehicleType: 'car' | 'bike', plate: string, ownerName: string, flatNumber: string, rfidTag: string) => {
+      const targetCat: VehicleCategory = vehicleType === 'car' ? 'Car' : 'Bike';
+      let chosenSlot = vehicleType === 'car' ? 'C-074' : 'B-068';
+      const availableSlot = slots.find((s) => s.category === targetCat && s.status === 'vacant');
+      if (availableSlot) chosenSlot = availableSlot.id;
+
+      setHwDemo((prev) => ({
+        ...prev,
+        stage: 'verified',
+        slotId: chosenSlot,
+        manualOverridePending: false,
+        message: `Authorized (${ownerName} · ${flatNumber}). Allocated ${chosenSlot}. Opening boom barrier...`,
+        lastUpdated: nowTimeStr(),
+      }));
+      setGateState('opening');
+      soundEngine.playApprove();
+      soundEngine.playGateServo();
+
+      later(() => {
+        setGateState('open');
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'entering',
+          message: `${vehicleType === 'car' ? 'Car' : 'Motorcycle'} entering society lane → heading to ${chosenSlot}...`,
+          lastUpdated: nowTimeStr(),
+        }));
+      }, 950);
+
+      later(() => {
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'parking',
+          sensorPing: true,
+          message: `Parking sensor at ${chosenSlot} detecting occupancy...`,
+          lastUpdated: nowTimeStr(),
+        }));
+        soundEngine.playScan();
+      }, 2800);
+
+      later(() => {
+        setSlots((prev) =>
+          prev.map((s) =>
+            s.id === chosenSlot
+              ? { ...s, status: 'occupied', vehicleNumber: plate, flatNumber }
+              : s
+          )
+        );
+        setSelectedSlotId(chosenSlot);
+        setLastEnteredSlot(chosenSlot);
+        setGateLogs((logs) => [
+          {
+            id: `hw-${Date.now()}`,
+            timestamp: nowTimeStr(),
+            vehicleNumber: plate,
+            visitorName: `${ownerName} (${rfidTag})`,
+            type: 'Pre-Approved',
+            flat: flatNumber,
+            decision: 'Approved',
+            assignedSlot: chosenSlot,
+          },
+          ...logs.slice(0, 14),
+        ]);
+        setGateState('closing');
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'parked',
+          sensorPing: false,
+          message: `${chosenSlot} changed Green → Red. Resident App, Security & Admin synced!`,
+          lastUpdated: nowTimeStr(),
+        }));
+      }, 4200);
+
+      later(() => {
+        setGateState('closed');
+      }, 5400);
+    },
+    [slots]
+  );
+
+  const simulateCarEntry = useCallback(() => {
+    clearTimers();
+    soundEngine.playClick();
+    const plate = 'GJ-01-CA-8420';
+    const rfidTag = 'RFID-C8420';
+    const ownerName = 'Priya Mehta';
+    const flatNumber = 'A-804';
+    const offline = hardware.entryRfid === 'offline' || hardware.networkGateway === 'offline';
+
+    setHwDemo({
+      mode: 'car-entry',
+      stage: 'approaching',
+      vehicleType: 'car',
+      plate,
+      rfidTag,
+      ownerName,
+      flatNumber,
+      slotId: null,
+      message: 'Car approaching society entrance lane...',
+      sensorPing: false,
+      hardwareFailureActive: offline,
+      manualOverridePending: false,
+      lastUpdated: nowTimeStr(),
+    });
+
+    later(() => {
+      soundEngine.playScan();
+      if (offline) {
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'manual-required',
+          manualOverridePending: true,
+          message: 'RFID / Network OFFLINE! Guard must manually verify car GJ-01-CA-8420.',
+          lastUpdated: nowTimeStr(),
+        }));
+      } else {
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'scanning',
+          message: 'Scanning RFID-C8420 & ANPR plate GJ-01-CA-8420 against resident database...',
+          lastUpdated: nowTimeStr(),
+        }));
+        later(() => completeAuthorizedEntry('car', plate, ownerName, flatNumber, rfidTag), 1300);
+      }
+    }, 850);
+  }, [hardware, completeAuthorizedEntry]);
+
+  const simulateBikeEntry = useCallback(() => {
+    clearTimers();
+    soundEngine.playClick();
+    const plate = 'GJ-01-BK-3109';
+    const rfidTag = 'RFID-B3109';
+    const ownerName = 'Karan Joshi';
+    const flatNumber = 'B-402';
+    const offline = hardware.entryRfid === 'offline' || hardware.networkGateway === 'offline';
+
+    setHwDemo({
+      mode: 'bike-entry',
+      stage: 'approaching',
+      vehicleType: 'bike',
+      plate,
+      rfidTag,
+      ownerName,
+      flatNumber,
+      slotId: null,
+      message: 'Motorcycle approaching two-wheeler entry lane...',
+      sensorPing: false,
+      hardwareFailureActive: offline,
+      manualOverridePending: false,
+      lastUpdated: nowTimeStr(),
+    });
+
+    later(() => {
+      soundEngine.playScan();
+      if (offline) {
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'manual-required',
+          manualOverridePending: true,
+          message: 'RFID / Network OFFLINE! Guard must manually verify bike GJ-01-BK-3109.',
+          lastUpdated: nowTimeStr(),
+        }));
+      } else {
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'scanning',
+          message: 'Detecting RFID-B3109 & verifying registered flat B-402...',
+          lastUpdated: nowTimeStr(),
+        }));
+        later(() => completeAuthorizedEntry('bike', plate, ownerName, flatNumber, rfidTag), 1200);
+      }
+    }, 850);
+  }, [hardware, completeAuthorizedEntry]);
+
+  const confirmManualHardwareVerify = useCallback(
+    (approved: boolean) => {
+      if (!hwDemo.manualOverridePending) return;
+      if (approved) {
+        completeAuthorizedEntry(hwDemo.vehicleType, hwDemo.plate, hwDemo.ownerName, hwDemo.flatNumber, 'MANUAL-GUARD');
+      } else {
+        soundEngine.playReject();
+        setGateState('closed');
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'denied',
+          manualOverridePending: false,
+          message: `Manual guard check DENIED entry for ${prev.plate}. Gate remains closed.`,
+          lastUpdated: nowTimeStr(),
+        }));
+        setGateLogs((logs) => [
+          {
+            id: `hw-rej-${Date.now()}`,
+            timestamp: nowTimeStr(),
+            vehicleNumber: hwDemo.plate,
+            visitorName: `${hwDemo.ownerName} (Manual Hold)`,
+            type: 'Visitor Request',
+            flat: hwDemo.flatNumber,
+            decision: 'Rejected',
+          },
+          ...logs.slice(0, 14),
+        ]);
+      }
+    },
+    [hwDemo, completeAuthorizedEntry]
+  );
+
+  const simulateCategoryExit = useCallback(
+    (cat: VehicleCategory) => {
+      clearTimers();
+      soundEngine.playClick();
+      const occ = slots.find((s) => s.category === cat && s.status === 'occupied');
+      if (!occ) {
+        setHwDemo((prev) => ({
+          ...prev,
+          message: `No occupied ${cat.toLowerCase()} slots available to exit.`,
+          lastUpdated: nowTimeStr(),
+        }));
+        return;
+      }
+      const plate = occ.vehicleNumber || (cat === 'Car' ? 'GJ-01-CA-1000' : 'GJ-01-BK-2000');
+      setGateState('opening');
+      soundEngine.playGateServo();
+      setHwDemo({
+        mode: cat === 'Car' ? 'car-exit' : 'bike-exit',
+        stage: 'exiting',
+        vehicleType: cat === 'Car' ? 'car' : 'bike',
+        plate,
+        rfidTag: cat === 'Car' ? 'EXIT-CAR' : 'EXIT-BIKE',
+        ownerName: occ.flatNumber || 'Resident',
+        flatNumber: occ.flatNumber || 'A-101',
+        slotId: occ.id,
+        message: `${cat} departing ${occ.id} → Exit RFID verified. Barrier opening...`,
+        sensorPing: true,
+        hardwareFailureActive: hardware.exitRfid === 'offline',
+        manualOverridePending: false,
+        lastUpdated: nowTimeStr(),
+      });
+
+      later(() => {
+        setGateState('open');
+        setSlots((prev) =>
+          prev.map((s) => (s.id === occ.id ? { ...s, status: 'vacant', vehicleNumber: undefined } : s))
+        );
+        setSelectedSlotId(occ.id);
+        setGateLogs((logs) => [
+          {
+            id: `hw-exit-${Date.now()}`,
+            timestamp: nowTimeStr(),
+            vehicleNumber: plate,
+            visitorName: `${cat} Exit`,
+            type: 'Exit',
+            flat: `${occ.id} Freed`,
+            decision: 'Exited',
+            assignedSlot: occ.id,
+          },
+          ...logs.slice(0, 14),
+        ]);
+        setHwDemo((prev) => ({
+          ...prev,
+          stage: 'exited',
+          sensorPing: false,
+          message: `${occ.id} changed Red → Green. All dashboards synchronized!`,
+          lastUpdated: nowTimeStr(),
+        }));
+      }, 1500);
+
+      later(() => setGateState('closing'), 2800);
+      later(() => setGateState('closed'), 3900);
+    },
+    [slots, hardware.exitRfid]
+  );
+
+  const simulateCarExit = useCallback(() => simulateCategoryExit('Car'), [simulateCategoryExit]);
+  const simulateBikeExit = useCallback(() => simulateCategoryExit('Bike'), [simulateCategoryExit]);
+
+  const simulateUnauthorizedVehicle = useCallback(() => {
+    clearTimers();
+    soundEngine.playScan();
+    setGateState('closed');
+    setHwDemo({
+      mode: 'unauthorized',
+      stage: 'approaching',
+      vehicleType: 'car',
+      plate: 'MH-04-XX-9999',
+      rfidTag: 'UNKNOWN TAG',
+      ownerName: 'Unregistered Vehicle',
+      flatNumber: 'None',
+      slotId: null,
+      message: 'Unknown vehicle approaching main gate. Scanning RFID & ANPR...',
+      sensorPing: false,
+      hardwareFailureActive: hardware.entryRfid === 'offline',
+      manualOverridePending: false,
+      lastUpdated: nowTimeStr(),
+    });
+
+    later(() => {
+      soundEngine.playReject();
+      setGateState('closed');
+      setHwDemo((prev) => ({
+        ...prev,
+        stage: 'denied',
+        message: 'ALERT: Unauthorized plate MH-04-XX-9999! Gate kept CLOSED. Security alerted.',
+        lastUpdated: nowTimeStr(),
+      }));
+      setGateLogs((logs) => [
+        {
+          id: `hw-unauth-${Date.now()}`,
+          timestamp: nowTimeStr(),
+          vehicleNumber: 'MH-04-XX-9999',
+          visitorName: 'Unauthorized Vehicle',
+          type: 'Visitor Request',
+          flat: 'Unregistered',
+          decision: 'Rejected',
+        },
+        ...logs.slice(0, 14),
+      ]);
+    }, 1500);
+  }, [hardware.entryRfid]);
+
+  const resetHardwareDemo = useCallback(() => {
+    clearTimers();
+    soundEngine.playClick();
+    setSlots(generateInitialSlots());
+    setHardware(ONLINE_HARDWARE);
+    setGateState('closed');
+    setSelectedSlotId(null);
+    setHwDemo({
+      mode: 'idle',
+      stage: 'idle',
+      vehicleType: 'car',
+      plate: 'GJ-01-CA-8420',
+      rfidTag: 'RFID-C8420',
+      ownerName: 'Priya Mehta',
+      flatNumber: 'A-804',
+      slotId: null,
+      message: 'Demo reset: 100 Car + 100 Bike slots restored. All 7 devices online.',
+      sensorPing: false,
+      hardwareFailureActive: false,
+      manualOverridePending: false,
+      lastUpdated: nowTimeStr(),
+    });
+  }, []);
+
   const resetDemo = useCallback(() => {
     clearTimers();
     soundEngine.playClick();
@@ -844,6 +1352,19 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         rejectDelivery,
         completeDelivery,
         resetDelivery,
+        hardware,
+        hwDemo,
+        carStats,
+        bikeStats,
+        simulateCarEntry,
+        simulateBikeEntry,
+        simulateCarExit,
+        simulateBikeExit,
+        simulateUnauthorizedVehicle,
+        toggleHardwareFailure,
+        toggleHardwareDevice,
+        confirmManualHardwareVerify,
+        resetHardwareDemo,
       }}
     >
       {children}

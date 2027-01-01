@@ -10,6 +10,7 @@ import { SmartGate } from './SmartGate';
 import { ParkingDeck } from './ParkingDeck';
 import { RealisticVehicle } from './Vehicles';
 import { DeliveryPartner } from './DeliveryPartner';
+import { HardwareVehicle } from './HardwareVehicle';
 
 // Ambient smoothly moving society vehicles on the internal loop (Opening & Finale alive feel!)
 const AmbientTraffic: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => {
@@ -83,8 +84,8 @@ const CameraRig: React.FC = () => {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
 
-    // Subtle aerial breathing drift on Opening (0) and Finale (14)
-    if ((sceneIndex === 0 || sceneIndex === 14) && !isTransitioning.current) {
+    // Subtle aerial breathing drift on Opening (0) and Finale (15)
+    if ((sceneIndex === 0 || sceneIndex === 15) && !isTransitioning.current) {
       const drift = Math.sin(state.clock.elapsedTime * 0.18) * 3.5;
       const basePos = SCENES[sceneIndex].cameraPos;
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, basePos[0] + drift, dt * 0.6);
@@ -206,6 +207,7 @@ export const TownshipWorld: React.FC = () => {
         <TownshipBuildings />
         <SmartGate />
         <DeliveryPartner />
+        <HardwareVehicle />
         <ParkingDeck />
         <AmbientTraffic nightGlow={nightGlow} />
         <ContactShadows position={[0, 0.01, 0]} opacity={0.28} scale={90} blur={2.4} far={24} />
