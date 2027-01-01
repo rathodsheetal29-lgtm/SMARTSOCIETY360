@@ -49,6 +49,10 @@ export const HardwareDemoPanel: React.FC = () => {
     toggleHardwareDevice,
     confirmManualHardwareVerify,
     resetHardwareDemo,
+    wrongParkingAlert,
+    simulateWrongParking,
+    dispatchSecurityForWrongParking,
+    resolveWrongParking,
   } = useSociety();
 
   const [tab, setTab] = useState<'controls' | 'map' | 'hardware' | 'sync'>('controls');
@@ -189,6 +193,54 @@ export const HardwareDemoPanel: React.FC = () => {
               <WifiOff className="w-3.5 h-3.5" /> {anyOffline ? 'Restore Hardware' : 'Hardware Failure'}
             </button>
           </div>
+          <button
+            onClick={simulateWrongParking}
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#E65D42] hover:bg-[#ED7057] text-[#FFFFFF] text-[11px] font-bold transition shadow-md"
+          >
+            <AlertTriangle className="w-3.5 h-3.5" /> Simulate Wrong Parking (Owner Alert)
+          </button>
+
+          {/* Live Owner Push Notification Card */}
+          {wrongParkingAlert.active && (
+            <div className="rounded-2xl bg-[#F5F1E9] text-[#202321] p-3 border-2 border-[#E65D42] shadow-lg animate-fade-up">
+              <div className="flex items-center justify-between mb-1">
+                <span className="flex items-center gap-1.5 text-[10px] font-mono-tech uppercase font-bold text-[#E65D42]">
+                  <Smartphone className="w-3.5 h-3.5" /> Owner Push Alert · Flat {wrongParkingAlert.ownerFlat}
+                </span>
+                <span className="text-[9px] font-mono-tech text-[#737A76]">{wrongParkingAlert.timestamp}</span>
+              </div>
+              <div className="text-[12px] font-bold text-[#202321]">
+                Someone parked in your allocated slot {wrongParkingAlert.slotId}!
+              </div>
+              <div className="text-[10px] text-[#202321]/80 mt-1 space-y-0.5 font-mono-tech">
+                <div>Expected: <strong>{wrongParkingAlert.ownerPlate}</strong> (Your Car)</div>
+                <div className="text-[#B83920]">Detected: <strong>{wrongParkingAlert.intruderPlate}</strong> (Mismatch)</div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 mt-2.5">
+                <button
+                  onClick={dispatchSecurityForWrongParking}
+                  disabled={wrongParkingAlert.status === 'security-dispatched'}
+                  className="py-1.5 rounded-lg bg-[#E9A23B] hover:bg-[#F2B252] text-[#202321] text-[10px] font-bold disabled:opacity-65 transition"
+                >
+                  {wrongParkingAlert.status === 'security-dispatched' ? 'Guard Dispatched' : 'Alert Security'}
+                </button>
+                <button
+                  onClick={resolveWrongParking}
+                  className="py-1.5 rounded-lg bg-[#3FA67A] hover:bg-[#49B888] text-[#FFFFFF] text-[10px] font-bold transition"
+                >
+                  Mark Slot Cleared
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wrongParkingAlert.status === 'resolved' && !wrongParkingAlert.active && (
+            <div className="rounded-xl bg-[#3FA67A]/18 border border-[#3FA67A]/45 px-3 py-2 text-[11px] text-[#7CE0AC] flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              {wrongParkingAlert.message}
+            </div>
+          )}
+
           <button onClick={resetHardwareDemo} className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#1A1D1B] border border-[#F5F1E9]/14 hover:border-[#F5F1E9]/40 text-[11px] font-medium text-[#F5F1E9] transition">
             <RotateCcw className="w-3.5 h-3.5 text-[#E9A23B]" /> Reset Demo
           </button>

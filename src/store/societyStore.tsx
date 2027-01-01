@@ -54,6 +54,19 @@ export interface HwDemoState {
   lastUpdated: string;
 }
 
+export interface WrongParkingAlert {
+  active: boolean;
+  slotId: string;
+  ownerName: string;
+  ownerFlat: string;
+  ownerPlate: string;
+  intruderPlate: string;
+  intruderInfo: string;
+  timestamp: string;
+  status: 'idle' | 'detected' | 'security-dispatched' | 'resolved';
+  message: string;
+}
+
 export type LightingMode = 'day' | 'dusk' | 'evening';
 export type GateState = 'closed' | 'opening' | 'open' | 'closing';
 export type GateScenario = 'idle' | 'preapproved' | 'request' | 'delivery';
@@ -307,6 +320,11 @@ interface SocietyContextValue {
   toggleHardwareDevice: (key: HardwareKey) => void;
   confirmManualHardwareVerify: (approved: boolean) => void;
   resetHardwareDemo: () => void;
+  // Wrong / Unauthorized Parking Alert for Slot Owner
+  wrongParkingAlert: WrongParkingAlert;
+  simulateWrongParking: () => void;
+  dispatchSecurityForWrongParking: () => void;
+  resolveWrongParking: () => void;
 }
 
 const DEFAULT_VEHICLE: ActiveVehicle = {
@@ -377,6 +395,19 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     hardwareFailureActive: false,
     manualOverridePending: false,
     lastUpdated: nowTimeStr(),
+  });
+
+  const [wrongParkingAlert, setWrongParkingAlert] = useState<WrongParkingAlert>({
+    active: false,
+    slotId: 'C-012',
+    ownerName: 'Ananya Sharma',
+    ownerFlat: 'A-804',
+    ownerPlate: 'GJ-01-SM-2027',
+    intruderPlate: 'GJ-05-ZZ-7812',
+    intruderInfo: 'Unregistered Visitor Vehicle',
+    timestamp: '',
+    status: 'idle',
+    message: 'No unauthorized parking detected.',
   });
 
   const timersRef = useRef<number[]>([]);
@@ -1262,6 +1293,97 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }, 1500);
   }, [hardware.entryRfid]);
 
+  const simulateWrongParking = useCallback(() => {
+    soundEngine.playReject();
+    const targetSlot =
+      slots.find((s) => s.category === 'Car' && s.status === 'reserved') ||
+      slots.find((s) => s.id === 'C-012') ||
+      slots[0];
+    const ts = nowTimeStr();
+    const ownerFlat = targetSlot?.flatNumber || 'A-804';
+    const slotId = targetSlot?.id || 'C-012';
+    const intruderPlate = 'GJ-05-ZZ-7812';
+
+    setSelectedSlotId(slotId);
+    setWrongParkingAlert({
+      active: true,
+      slotId,
+      ownerName: 'Ananya Sharma',
+      ownerFlat,
+      ownerPlate: 'GJ-01-SM-2027',
+      intruderPlate,
+      intruderInfo: 'Unauthorized / Wrong-Slot Vehicle',
+      timestamp: ts,
+      status: 'detected',
+      message: `ALERT: Unknown vehicle (${intruderPlate}) parked in your allocated slot ${slotId}!`,
+    });
+    setHwDemo((prev) => ({
+      ...prev,
+      slotId,
+      sensorPing: true,
+      message: `WRONG PARKING ALERT at ${slotId}! Owner (Flat ${ownerFlat}) notified instantly.`,
+      lastUpdated: ts,
+    }));
+    setGateLogs((logs) => [
+      {
+        id: `wp-${Date.now()}`,
+        timestamp: ts,
+        vehicleNumber: intruderPlate,
+        visitorName: `Wrong Parking @ ${slotId} (Owner Alerted)`,
+        type: 'Visitor Request',
+        flat: ownerFlat,
+        decision: 'Rejected',
+        assignedSlot: slotId,
+      },
+      ...logs.slice(0, 14),
+    ]);
+  }, [slots]);
+
+  const dispatchSecurityForWrongParking = useCallback(() => {
+    soundEngine.playScan();
+    setWrongParkingAlert((prev) => ({
+      ...prev,
+      status: 'security-dispatched',
+      message: `Security guard dispatched to ${prev.slotId} to relocate vehicle ${prev.intruderPlate}.`,
+    }));
+    setHwDemo((prev) => ({
+      ...prev,
+      message: `Security guard en route to ${wrongParkingAlert.slotId} for wrong parking resolution.`,
+      lastUpdated: nowTimeStr(),
+    }));
+  }, [wrongParkingAlert.slotId]);
+
+  const resolveWrongParking = useCallback(() => {
+    soundEngine.playApprove();
+    const ts = nowTimeStr();
+    setWrongParkingAlert((prev) => ({
+      ...prev,
+      active: false,
+      status: 'resolved',
+      timestamp: ts,
+      message: `Slot ${prev.slotId} is now CLEAR! Owner (Flat ${prev.ownerFlat}) notified.`,
+    }));
+    setHwDemo((prev) => ({
+      ...prev,
+      sensorPing: false,
+      message: `Wrong parking resolved at ${wrongParkingAlert.slotId}. Slot restored to owner.`,
+      lastUpdated: ts,
+    }));
+    setGateLogs((logs) => [
+      {
+        id: `wp-res-${Date.now()}`,
+        timestamp: ts,
+        vehicleNumber: wrongParkingAlert.intruderPlate,
+        visitorName: `Slot ${wrongParkingAlert.slotId} Cleared`,
+        type: 'Exit',
+        flat: wrongParkingAlert.ownerFlat,
+        decision: 'Exited',
+        assignedSlot: wrongParkingAlert.slotId,
+      },
+      ...logs.slice(0, 14),
+    ]);
+  }, [wrongParkingAlert.slotId, wrongParkingAlert.intruderPlate, wrongParkingAlert.ownerFlat]);
+
   const resetHardwareDemo = useCallback(() => {
     clearTimers();
     soundEngine.playClick();
@@ -1269,6 +1391,18 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setHardware(ONLINE_HARDWARE);
     setGateState('closed');
     setSelectedSlotId(null);
+    setWrongParkingAlert({
+      active: false,
+      slotId: 'C-012',
+      ownerName: 'Ananya Sharma',
+      ownerFlat: 'A-804',
+      ownerPlate: 'GJ-01-SM-2027',
+      intruderPlate: 'GJ-05-ZZ-7812',
+      intruderInfo: 'Unregistered Visitor Vehicle',
+      timestamp: '',
+      status: 'idle',
+      message: 'No unauthorized parking detected.',
+    });
     setHwDemo({
       mode: 'idle',
       stage: 'idle',
@@ -1365,6 +1499,10 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         toggleHardwareDevice,
         confirmManualHardwareVerify,
         resetHardwareDemo,
+        wrongParkingAlert,
+        simulateWrongParking,
+        dispatchSecurityForWrongParking,
+        resolveWrongParking,
       }}
     >
       {children}

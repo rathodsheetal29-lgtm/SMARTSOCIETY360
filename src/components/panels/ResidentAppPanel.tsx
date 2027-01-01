@@ -50,7 +50,7 @@ const MODULES: { id: Exclude<AppModule, 'home'>; label: string; icon: React.Reac
 ];
 
 export const ResidentAppPanel: React.FC = () => {
-  const { parkingStats } = useSociety();
+  const { parkingStats, wrongParkingAlert, dispatchSecurityForWrongParking, resolveWrongParking } = useSociety();
   const [active, setActive] = useState<AppModule>('home');
   const [visitorStatus, setVisitorStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [billPaid, setBillPaid] = useState(false);
@@ -115,6 +115,32 @@ export const ResidentAppPanel: React.FC = () => {
                     <div className="text-[10px] text-[#202321]/55">{billPaid ? 'Paid (Demo)' : 'Due 10 Jan'}</div>
                   </div>
                 </div>
+
+                {/* Live Wrong Parking Alert (If Active) */}
+                {wrongParkingAlert.active && (
+                  <div className="rounded-2xl bg-[#E65D42] text-[#FFFFFF] p-3 animate-fade-up">
+                    <div className="text-[9px] font-mono-tech uppercase tracking-wider opacity-90 mb-0.5">
+                      Parking Slot Alert · {wrongParkingAlert.slotId}
+                    </div>
+                    <div className="text-[12px] font-bold leading-snug">
+                      Unknown car ({wrongParkingAlert.intruderPlate}) parked in your allocated slot!
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 mt-2">
+                      <button
+                        onClick={dispatchSecurityForWrongParking}
+                        className="py-1 rounded-lg bg-[#202321] text-[#E9A23B] text-[10px] font-bold"
+                      >
+                        {wrongParkingAlert.status === 'security-dispatched' ? 'Guard Alerted' : 'Call Security'}
+                      </button>
+                      <button
+                        onClick={resolveWrongParking}
+                        className="py-1 rounded-lg bg-[#FFFFFF] text-[#202321] text-[10px] font-bold"
+                      >
+                        Slot Cleared
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Live Gate Approval Card */}
                 {visitorStatus === 'pending' && (

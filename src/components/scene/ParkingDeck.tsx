@@ -44,7 +44,7 @@ const MiniParkedBike: React.FC<{ color: string; position: [number, number, numbe
   </group>
 );
 
-const SensorPulseRing: React.FC<{ position: [number, number, number] }> = ({ position }) => {
+const SensorPulseRing: React.FC<{ position: [number, number, number]; color?: string }> = ({ position, color = '#E9A23B' }) => {
   const ringRef = useRef<THREE.Mesh>(null);
   useFrame((state) => {
     if (!ringRef.current) return;
@@ -54,12 +54,12 @@ const SensorPulseRing: React.FC<{ position: [number, number, number] }> = ({ pos
   return (
     <group position={position}>
       <mesh ref={ringRef} position={[0, 0.9, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.55, 0.78, 24]} />
-        <meshBasicMaterial color="#E9A23B" side={THREE.DoubleSide} transparent opacity={0.85} />
+        <ringGeometry args={[0.55, 0.82, 24]} />
+        <meshBasicMaterial color={color} side={THREE.DoubleSide} transparent opacity={0.9} />
       </mesh>
-      <mesh position={[0, 1.85, 0]}>
-        <sphereGeometry args={[0.14, 12, 12]} />
-        <meshBasicMaterial color="#E9A23B" />
+      <mesh position={[0, 1.95, 0]}>
+        <sphereGeometry args={[0.17, 12, 12]} />
+        <meshBasicMaterial color={color} />
       </mesh>
     </group>
   );
@@ -69,7 +69,7 @@ const CAR_PALETTE = ['#F5F1E9', '#253531', '#737A76', '#3D4C47', '#C2B7A3', '#20
 const BIKE_PALETTE = ['#E65D42', '#202321', '#F5F1E9', '#E9A23B', '#737A76'];
 
 export const ParkingDeck: React.FC = () => {
-  const { slots, selectedSlotId, setSelectedSlotId, zoneFilter, lastEnteredSlot, hwDemo, hardware } = useSociety();
+  const { slots, selectedSlotId, setSelectedSlotId, zoneFilter, lastEnteredSlot, hwDemo, hardware, wrongParkingAlert } = useSociety();
 
   const zoneSignTextures = useMemo(() => {
     const labels: Record<ParkingZoneId, string> = {
@@ -165,8 +165,9 @@ export const ParkingDeck: React.FC = () => {
         const isSelected = selectedSlotId === slot.id;
         const isRecentlyEntered = lastEnteredSlot === slot.id;
         const isSensorTarget = hwDemo.sensorPing && hwDemo.slotId === slot.id;
+        const isWrongParking = wrongParkingAlert.active && wrongParkingAlert.slotId === slot.id;
         const dimmed = zoneFilter !== 'ALL' && zoneFilter !== slot.zone;
-        const baseColor = STATUS_COLOR[slot.status];
+        const baseColor = isWrongParking ? '#E65D42' : STATUS_COLOR[slot.status];
 
         return (
           <group key={slot.id} position={[sx, oy, sz]}>
@@ -201,8 +202,12 @@ export const ParkingDeck: React.FC = () => {
               </mesh>
             )}
 
-            {/* Pulsing Hardware Sensor Ring */}
-            {isSensorTarget && <SensorPulseRing position={[0, 0.05, 0]} />}
+            {/* Pulsing Hardware Sensor / Wrong-Parking Alert Ring */}
+            {isWrongParking ? (
+              <SensorPulseRing position={[0, 0.05, 0]} color="#E65D42" />
+            ) : (
+              isSensorTarget && <SensorPulseRing position={[0, 0.05, 0]} color="#E9A23B" />
+            )}
 
             {/* Occupied miniature car or bike */}
             {slot.status === 'occupied' && !dimmed &&
