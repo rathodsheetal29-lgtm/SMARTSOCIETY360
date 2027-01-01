@@ -5,7 +5,7 @@ const LAYERS = [
   {
     id: 'clients',
     label: 'Experience Layer · Client Apps',
-    icon: <Smartphone className="w-4 h-4 text-[#C8A96A]" />,
+    icon: <Smartphone className="w-4 h-4 text-[#E9A23B]" />,
     detail: 'Role-specific responsive interfaces tailored for zero-training adoption by guards, residents, technicians, and committee members.',
     nodes: ['Resident App', 'Security Guard Tablet', 'Admin Dashboard', 'Facility Staff App'],
   },
@@ -19,14 +19,14 @@ const LAYERS = [
   {
     id: 'services',
     label: 'Core Modular Microservices',
-    icon: <Server className="w-4 h-4 text-[#C8A96A]" />,
+    icon: <Server className="w-4 h-4 text-[#E9A23B]" />,
     detail: 'Decoupled domain services synchronize parking counts, gate events, maintenance tickets, and financial ledgers in real time.',
     nodes: ['Society Mgmt', 'Parking Mgmt', 'Visitor Mgmt', 'Maintenance', 'Finance & Billing', 'Notifications', 'Analytics'],
   },
   {
     id: 'hardware',
     label: 'Optional Hardware & External Integrations (Proposed)',
-    icon: <Cpu className="w-4 h-4 text-[#F0A482]" />,
+    icon: <Cpu className="w-4 h-4 text-[#F58A73]" />,
     detail: 'Hardware integrations are proposed for Phase 4 and require site-level compatibility, power/network, and vendor SDK validation.',
     nodes: ['ANPR Cameras*', 'RFID Readers*', 'Boom Barriers*', 'Parking Sensors*', 'Payment Gateways*', 'LED Displays*'],
   },
@@ -39,7 +39,7 @@ export const ArchitecturePanel: React.FC = () => {
   return (
     <div className="pointer-events-auto arch-panel rounded-2xl p-5 w-[740px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-140px)] overflow-y-auto arch-scroll">
       <div className="flex items-center justify-between mb-3">
-        <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#C8A96A] flex items-center gap-1.5">
+        <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#E9A23B] flex items-center gap-1.5">
           <Layers className="w-3.5 h-3.5" /> Interactive Technical Blueprint
         </span>
         <span className="text-[10px] font-mono-tech text-[#7CE0AC]">MULTI-TENANT SAAS</span>
@@ -54,13 +54,13 @@ export const ArchitecturePanel: React.FC = () => {
                 onClick={() => setSelectedLayer(layer.id)}
                 className={`w-full text-left rounded-xl p-3 border transition ${
                   isSelected
-                    ? 'bg-[#16342F] border-[#C8A96A] shadow-[0_8px_30px_rgba(0,0,0,0.3)]'
-                    : 'bg-[#0D211E]/90 border-[#F4F0E7]/12 hover:border-[#C8A96A]/45'
+                    ? 'bg-[#292D2B] border-[#E9A23B] shadow-[0_8px_30px_rgba(0,0,0,0.3)]'
+                    : 'bg-[#1A1D1B]/90 border-[#F5F1E9]/12 hover:border-[#E9A23B]/45'
                 }`}
               >
                 <div className="flex items-center gap-2 mb-2">
                   {layer.icon}
-                  <span className="text-[12px] font-semibold text-[#F4F0E7]">{layer.label}</span>
+                  <span className="text-[12px] font-semibold text-[#F5F1E9]">{layer.label}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {layer.nodes.map((node) => (
@@ -68,10 +68,10 @@ export const ArchitecturePanel: React.FC = () => {
                       key={node}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-mono-tech border ${
                         layer.id === 'hardware'
-                          ? 'bg-[#C87855]/15 border-[#C87855]/40 text-[#F4B092]'
+                          ? 'bg-[#E65D42]/15 border-[#E65D42]/40 text-[#F69A86]'
                           : isSelected
-                          ? 'bg-[#C8A96A]/20 border-[#C8A96A]/50 text-[#F4F0E7]'
-                          : 'bg-[#202723] border-[#F4F0E7]/10 text-[#F4F0E7]/80'
+                          ? 'bg-[#E9A23B]/20 border-[#E9A23B]/50 text-[#F5F1E9]'
+                          : 'bg-[#252927] border-[#F5F1E9]/10 text-[#F5F1E9]/80'
                       }`}
                     >
                       {node}
@@ -81,7 +81,7 @@ export const ArchitecturePanel: React.FC = () => {
               </button>
               {idx < LAYERS.length - 1 && (
                 <div className="flex justify-center">
-                  <ArrowDown className="w-3.5 h-3.5 text-[#C8A96A]/65" />
+                  <ArrowDown className="w-3.5 h-3.5 text-[#E9A23B]/65" />
                 </div>
               )}
             </React.Fragment>
@@ -90,13 +90,13 @@ export const ArchitecturePanel: React.FC = () => {
       </div>
 
       {/* Selected Layer Explanation */}
-      <div className="mt-3 rounded-xl bg-[#0D211E] border border-[#C8A96A]/30 p-3 text-[12px] text-[#F4F0E7]/85 leading-relaxed">
-        <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#C8A96A] block mb-0.5">
+      <div className="mt-3 rounded-xl bg-[#1A1D1B] border border-[#E9A23B]/30 p-3 text-[12px] text-[#F5F1E9]/85 leading-relaxed">
+        <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#E9A23B] block mb-0.5">
           Selected Layer Note
         </span>
         {active.detail}
       </div>
-      <div className="mt-2 text-[10px] text-[#F4F0E7]/45">
+      <div className="mt-2 text-[10px] text-[#F5F1E9]/45">
         * Proposed external/hardware integrations require compatibility validation prior to commercial commitment.
       </div>
     </div>

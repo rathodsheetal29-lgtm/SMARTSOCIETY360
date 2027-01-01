@@ -11,8 +11,8 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #0b1f1c;
-    color: #f4f0e7;
+    background-color: #171918;
+    color: #f5f1e9;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   }
 }
@@ -25,48 +25,48 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Architectural matte dark panel — crisp borders, restrained translucency */
+/* Contemporary smart-city matte charcoal panel with subtle coral/amber framing */
 .arch-panel {
-  background: rgba(16, 43, 39, 0.88);
-  border: 1px solid rgba(200, 169, 106, 0.24);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 24px 60px rgba(4, 12, 10, 0.5);
+  background: rgba(32, 35, 33, 0.9);
+  border: 1px solid rgba(245, 241, 233, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
 }
 
 .arch-panel-solid {
-  background: rgba(18, 30, 27, 0.96);
-  border: 1px solid rgba(244, 240, 231, 0.14);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  background: rgba(24, 27, 25, 0.97);
+  border: 1px solid rgba(245, 241, 233, 0.14);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52);
 }
 
 .arch-card {
-  background: rgba(32, 39, 35, 0.72);
-  border: 1px solid rgba(244, 240, 231, 0.1);
+  background: rgba(42, 46, 44, 0.78);
+  border: 1px solid rgba(245, 241, 233, 0.1);
 }
 
 .arch-card-hover {
   transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
 }
 .arch-card-hover:hover {
-  border-color: rgba(200, 169, 106, 0.45);
-  background: rgba(28, 52, 47, 0.82);
+  border-color: rgba(230, 93, 66, 0.55);
+  background: rgba(48, 52, 49, 0.88);
 }
 
-/* Custom thin architectural scrollbar */
+/* Custom thin scrollbar */
 .arch-scroll::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 .arch-scroll::-webkit-scrollbar-track {
-  background: rgba(16, 43, 39, 0.3);
+  background: rgba(32, 35, 33, 0.35);
 }
 .arch-scroll::-webkit-scrollbar-thumb {
-  background: rgba(200, 169, 106, 0.38);
+  background: rgba(230, 93, 66, 0.45);
   border-radius: 999px;
 }
 .arch-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(200, 169, 106, 0.65);
+  background: rgba(230, 93, 66, 0.75);
 }
 
 /* Keyframes */
@@ -86,12 +86,6 @@
   50% { opacity: 0.45; }
 }
 
-@keyframes scanBeam {
-  0% { transform: translateY(-100%); opacity: 0.15; }
-  50% { opacity: 0.75; }
-  100% { transform: translateY(100%); opacity: 0.15; }
-}
-
 .animate-fade-up {
   animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -100,10 +94,10 @@
   animation: pulseSoft 2.2s ease-in-out infinite;
 }
 
-/* Subtle gold hairline divider */
+/* Smart-city coral-to-amber hairline divider */
 .gold-rule {
-  height: 1px;
-  background: linear-gradient(90deg, rgba(200, 169, 106, 0.65), rgba(200, 169, 106, 0.08));
+  height: 2px;
+  background: linear-gradient(90deg, #e65d42, #e9a23b 65%, rgba(233, 162, 59, 0.08));
 }
 
 /* Reduced motion support */
@@ -121,7 +115,7 @@ input[type='range'].arch-range {
   appearance: none;
   width: 100%;
   height: 4px;
-  background: rgba(244, 240, 231, 0.18);
+  background: rgba(245, 241, 233, 0.2);
   border-radius: 999px;
   outline: none;
 }
@@ -131,10 +125,10 @@ input[type='range'].arch-range::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #c8a96a;
-  border: 2px solid #102b27;
+  background: #e65d42;
+  border: 2px solid #202321;
   cursor: pointer;
-  box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.22);
+  box-shadow: 0 0 0 3px rgba(230, 93, 66, 0.28);
   transition: transform 0.15s ease;
 }
 input[type='range'].arch-range::-webkit-slider-thumb:hover {
@@ -144,7 +138,7 @@ input[type='range'].arch-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #c8a96a;
-  border: 2px solid #102b27;
+  background: #e65d42;
+  border: 2px solid #202321;
   cursor: pointer;
 }

@@ -9,6 +9,7 @@ import { TownshipBuildings } from './TownshipBuildings';
 import { SmartGate } from './SmartGate';
 import { ParkingDeck } from './ParkingDeck';
 import { RealisticVehicle } from './Vehicles';
+import { DeliveryPartner } from './DeliveryPartner';
 
 // Ambient smoothly moving society vehicles on the internal loop (Opening & Finale alive feel!)
 const AmbientTraffic: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => {
@@ -32,7 +33,7 @@ const AmbientTraffic: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => {
   return (
     <>
       <group ref={car1Ref}>
-        <RealisticVehicle style="sedan" color="#C8A96A" nightGlow={nightGlow} scale={0.86} />
+        <RealisticVehicle style="sedan" color="#E9A23B" nightGlow={nightGlow} scale={0.86} />
       </group>
       <group ref={car2Ref}>
         <RealisticVehicle style="suv" color="#E8E3D9" nightGlow={nightGlow} scale={0.82} />
@@ -43,7 +44,7 @@ const AmbientTraffic: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => {
 
 // Smooth Cinematic Camera Rig with full OrbitControls override when user drags
 const CameraRig: React.FC = () => {
-  const { sceneIndex } = useSociety();
+  const { sceneIndex, delivery } = useSociety();
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const isTransitioning = useRef(true);
@@ -57,11 +58,33 @@ const CameraRig: React.FC = () => {
     isTransitioning.current = true;
   }, [sceneIndex]);
 
+  // Smooth cinematic camera choreography for the Food Delivery Demo
+  useEffect(() => {
+    if (sceneIndex !== 2) return;
+    if (delivery.status === 'arrived') {
+      targetPos.current.set(7.8, 4.2, 29.0);
+      targetLook.current.set(1.6, 1.8, 20.5);
+    } else if (delivery.status === 'awaiting') {
+      targetPos.current.set(-6.5, 4.8, 27.5);
+      targetLook.current.set(-1.5, 2.0, 19.2);
+    } else if (delivery.status === 'approved') {
+      targetPos.current.set(5.5, 7.6, 21.5);
+      targetLook.current.set(-1.0, 1.8, 9.0);
+    } else if (delivery.status === 'completed') {
+      targetPos.current.set(2.0, 11.5, 7.5);
+      targetLook.current.set(-8.5, 2.2, -7.5);
+    } else if (delivery.status === 'rejected') {
+      targetPos.current.set(6.5, 4.6, 28.5);
+      targetLook.current.set(0.8, 2.0, 19.8);
+    }
+    isTransitioning.current = true;
+  }, [sceneIndex, delivery.status]);
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
 
-    // Subtle aerial breathing drift on Opening (0) and Finale (13)
-    if ((sceneIndex === 0 || sceneIndex === 13) && !isTransitioning.current) {
+    // Subtle aerial breathing drift on Opening (0) and Finale (14)
+    if ((sceneIndex === 0 || sceneIndex === 14) && !isTransitioning.current) {
       const drift = Math.sin(state.clock.elapsedTime * 0.18) * 3.5;
       const basePos = SCENES[sceneIndex].cameraPos;
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, basePos[0] + drift, dt * 0.6);
@@ -101,35 +124,35 @@ const LightingEnvironment: React.FC = () => {
   const cfg =
     lighting === 'day'
       ? {
-          bg: '#C8D6CE',
-          fog: '#C8D6CE',
-          hemiSky: '#F4F0E7',
-          hemiGround: '#274036',
+          bg: '#D9D6CF',
+          fog: '#D9D6CF',
+          hemiSky: '#FFFFFF',
+          hemiGround: '#3A3E3B',
           hemiInt: 1.05,
-          sunColor: '#FFF2D6',
-          sunInt: 2.1,
+          sunColor: '#FFF6E8',
+          sunInt: 2.25,
           sunPos: [36, 48, 28] as [number, number, number],
           ambInt: 0.45,
         }
       : lighting === 'dusk'
       ? {
-          bg: '#2A3330',
-          fog: '#3D372E',
-          hemiSky: '#D99E76',
-          hemiGround: '#102B27',
+          bg: '#342B27',
+          fog: '#45342C',
+          hemiSky: '#E9A23B',
+          hemiGround: '#202321',
           hemiInt: 0.65,
-          sunColor: '#F39C6B',
-          sunInt: 1.65,
+          sunColor: '#E65D42',
+          sunInt: 1.7,
           sunPos: [-32, 16, 22] as [number, number, number],
           ambInt: 0.28,
         }
       : {
-          bg: '#091715',
-          fog: '#0C1E1B',
-          hemiSky: '#24403B',
-          hemiGround: '#07110F',
+          bg: '#131514',
+          fog: '#1A1D1B',
+          hemiSky: '#3A3E3B',
+          hemiGround: '#0F1110',
           hemiInt: 0.48,
-          sunColor: '#A9C4BA',
+          sunColor: '#E5DFD3',
           sunInt: 0.72,
           sunPos: [-22, 34, 24] as [number, number, number],
           ambInt: 0.22,
@@ -182,6 +205,7 @@ export const TownshipWorld: React.FC = () => {
         <LightingEnvironment />
         <TownshipBuildings />
         <SmartGate />
+        <DeliveryPartner />
         <ParkingDeck />
         <AmbientTraffic nightGlow={nightGlow} />
         <ContactShadows position={[0, 0.01, 0]} opacity={0.28} scale={90} blur={2.4} far={24} />

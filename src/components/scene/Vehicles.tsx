@@ -11,7 +11,7 @@ interface CarProps {
 
 export const RealisticVehicle: React.FC<CarProps> = ({
   style = 'suv',
-  color = '#F4F0E7',
+  color = '#F5F1E9',
   nightGlow = false,
   plateText,
   scale = 1,
@@ -23,12 +23,12 @@ export const RealisticVehicle: React.FC<CarProps> = ({
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#F4F0E7';
+      ctx.fillStyle = '#F5F1E9';
       ctx.fillRect(0, 0, 256, 64);
-      ctx.strokeStyle = '#102B27';
+      ctx.strokeStyle = '#202321';
       ctx.lineWidth = 6;
       ctx.strokeRect(3, 3, 250, 58);
-      ctx.fillStyle = '#102B27';
+      ctx.fillStyle = '#202321';
       ctx.font = 'bold 28px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -78,7 +78,7 @@ export const RealisticVehicle: React.FC<CarProps> = ({
       {/* Upper cabin / greenhouse */}
       <mesh position={[0, 0.42 + bodyH + cabinH / 2 - 0.04, cabinZ]} castShadow>
         <boxGeometry args={[bodyW * 0.88, cabinH, cabinLen]} />
-        <meshStandardMaterial color={isVan ? color : '#142926'} roughness={0.15} metalness={0.65} />
+        <meshStandardMaterial color={isVan ? color : '#232725'} roughness={0.15} metalness={0.65} />
       </mesh>
 
       {/* Windshield & side tint strip */}
@@ -89,7 +89,7 @@ export const RealisticVehicle: React.FC<CarProps> = ({
       {isVan && (
         <mesh position={[0, 0.42 + bodyH + 0.1, -0.55]}>
           <boxGeometry args={[bodyW * 0.91, 0.42, 1.55]} />
-          <meshStandardMaterial color="#102B27" roughness={0.4} metalness={0.3} />
+          <meshStandardMaterial color="#202321" roughness={0.4} metalness={0.3} />
         </mesh>
       )}
 
@@ -103,7 +103,7 @@ export const RealisticVehicle: React.FC<CarProps> = ({
       {isVan && (
         <mesh position={[0, 0.86, 0]}>
           <boxGeometry args={[bodyW + 0.03, 0.14, bodyLen * 0.9]} />
-          <meshStandardMaterial color="#C8A96A" roughness={0.35} metalness={0.4} />
+          <meshStandardMaterial color="#E9A23B" roughness={0.35} metalness={0.4} />
         </mesh>
       )}
 

@@ -22,10 +22,10 @@ export const BusinessModelPanel: React.FC = () => {
   return (
     <div className="pointer-events-auto arch-panel rounded-2xl p-5 w-[540px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-140px)] overflow-y-auto arch-scroll">
       <div className="flex items-center justify-between mb-3">
-        <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#C8A96A] flex items-center gap-1.5">
+        <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#E9A23B] flex items-center gap-1.5">
           <Calculator className="w-3.5 h-3.5" /> Interactive SaaS Revenue Model
         </span>
-        <span className="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-[#C8A96A]/20 text-[#E5C98E]">
+        <span className="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-[#E9A23B]/20 text-[#F3BA62]">
           ILLUSTRATIVE ASSUMPTIONS
         </span>
       </div>
@@ -36,21 +36,21 @@ export const BusinessModelPanel: React.FC = () => {
           <button
             key={t.name}
             onClick={() => setPricePerFlat(t.sample)}
-            className="text-left rounded-xl bg-[#0D211E] border border-[#F4F0E7]/12 hover:border-[#C8A96A]/65 p-2.5 transition"
+            className="text-left rounded-xl bg-[#1A1D1B] border border-[#F5F1E9]/12 hover:border-[#E9A23B]/65 p-2.5 transition"
           >
-            <div className="text-[11px] font-semibold text-[#F4F0E7]">{t.name}</div>
-            <div className="font-mono-tech text-[13px] font-bold text-[#C8A96A] mt-0.5">{t.price}</div>
-            <div className="text-[9px] text-[#F4F0E7]/50 mt-0.5 leading-snug">per flat/mo</div>
+            <div className="text-[11px] font-semibold text-[#F5F1E9]">{t.name}</div>
+            <div className="font-mono-tech text-[13px] font-bold text-[#E9A23B] mt-0.5">{t.price}</div>
+            <div className="text-[9px] text-[#F5F1E9]/50 mt-0.5 leading-snug">per flat/mo</div>
           </button>
         ))}
       </div>
 
       {/* Interactive Sliders */}
-      <div className="space-y-3.5 mb-4 rounded-xl bg-[#0D211E]/95 border border-[#F4F0E7]/10 p-4">
+      <div className="space-y-3.5 mb-4 rounded-xl bg-[#1A1D1B]/95 border border-[#F5F1E9]/10 p-4">
         <div>
           <div className="flex justify-between text-[12px] mb-1.5">
-            <span className="text-[#F4F0E7]/75">Number of Societies</span>
-            <span className="font-mono-tech font-bold text-[#C8A96A]">{societies}</span>
+            <span className="text-[#F5F1E9]/75">Number of Societies</span>
+            <span className="font-mono-tech font-bold text-[#E9A23B]">{societies}</span>
           </div>
           <input
             type="range"
@@ -65,8 +65,8 @@ export const BusinessModelPanel: React.FC = () => {
 
         <div>
           <div className="flex justify-between text-[12px] mb-1.5">
-            <span className="text-[#F4F0E7]/75">Average Flats per Society</span>
-            <span className="font-mono-tech font-bold text-[#C8A96A]">{flatsPerSociety}</span>
+            <span className="text-[#F5F1E9]/75">Average Flats per Society</span>
+            <span className="font-mono-tech font-bold text-[#E9A23B]">{flatsPerSociety}</span>
           </div>
           <input
             type="range"
@@ -81,8 +81,8 @@ export const BusinessModelPanel: React.FC = () => {
 
         <div>
           <div className="flex justify-between text-[12px] mb-1.5">
-            <span className="text-[#F4F0E7]/75">Subscription per Flat / Month</span>
-            <span className="font-mono-tech font-bold text-[#C8A96A]">₹{pricePerFlat}</span>
+            <span className="text-[#F5F1E9]/75">Subscription per Flat / Month</span>
+            <span className="font-mono-tech font-bold text-[#E9A23B]">₹{pricePerFlat}</span>
           </div>
           <input
             type="range"
@@ -98,24 +98,24 @@ export const BusinessModelPanel: React.FC = () => {
 
       {/* Outputs */}
       <div className="grid grid-cols-3 gap-2.5 mb-3">
-        <div className="rounded-xl bg-[#202723]/85 border border-[#F4F0E7]/12 p-3 text-center">
-          <div className="text-[10px] text-[#F4F0E7]/55 uppercase tracking-wider">Total Flats</div>
-          <div className="font-mono-tech text-lg font-bold text-[#F4F0E7] mt-0.5">
+        <div className="rounded-xl bg-[#252927]/85 border border-[#F5F1E9]/12 p-3 text-center">
+          <div className="text-[10px] text-[#F5F1E9]/55 uppercase tracking-wider">Total Flats</div>
+          <div className="font-mono-tech text-lg font-bold text-[#F5F1E9] mt-0.5">
             {totalFlats.toLocaleString('en-IN')}
           </div>
         </div>
-        <div className="rounded-xl bg-[#16342F] border border-[#4E9A74]/50 p-3 text-center">
+        <div className="rounded-xl bg-[#292D2B] border border-[#3FA67A]/50 p-3 text-center">
           <div className="text-[10px] text-[#7CE0AC] uppercase tracking-wider">Est. MRR</div>
           <div className="font-mono-tech text-lg font-bold text-[#6DD09C] mt-0.5">{fmtINR(mrr)}</div>
         </div>
-        <div className="rounded-xl bg-[#1E332C] border border-[#C8A96A]/55 p-3 text-center">
-          <div className="text-[10px] text-[#E5C98E] uppercase tracking-wider">Est. ARR</div>
-          <div className="font-mono-tech text-lg font-bold text-[#C8A96A] mt-0.5">{fmtINR(arr)}</div>
+        <div className="rounded-xl bg-[#2A2D2B] border border-[#E9A23B]/55 p-3 text-center">
+          <div className="text-[10px] text-[#F3BA62] uppercase tracking-wider">Est. ARR</div>
+          <div className="font-mono-tech text-lg font-bold text-[#E9A23B] mt-0.5">{fmtINR(arr)}</div>
         </div>
       </div>
 
-      <div className="flex items-start gap-2 text-[10px] text-[#F4F0E7]/55 leading-relaxed">
-        <Info className="w-3.5 h-3.5 text-[#C8A96A] shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2 text-[10px] text-[#F5F1E9]/55 leading-relaxed">
+        <Info className="w-3.5 h-3.5 text-[#E9A23B] shrink-0 mt-0.5" />
         <span>
           All figures are illustrative business assumptions requiring market validation in Phase 1. Hardware, installation, cabling, and ongoing AMC maintenance are priced separately from SaaS subscriptions.
         </span>

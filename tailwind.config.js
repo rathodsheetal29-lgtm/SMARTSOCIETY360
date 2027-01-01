@@ -3,15 +3,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        forest: '#102B27',
-        ivory: '#F4F0E7',
-        emerald: {
-          muted: '#668B78',
-          bright: '#4E9A74',
+        charcoal: '#202321',
+        ivory: '#F5F1E9',
+        coral: '#E65D42',
+        amber: '#E9A23B',
+        slate: {
+          smart: '#737A76',
         },
-        terracotta: '#C87855',
-        charcoal: '#202723',
-        gold: '#C8A96A',
+        softwhite: '#FFFFFF',
       },
       fontFamily: {
         display: ['"Cormorant Garamond"', 'Georgia', 'serif'],

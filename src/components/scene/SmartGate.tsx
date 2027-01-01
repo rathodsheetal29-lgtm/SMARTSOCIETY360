@@ -25,7 +25,7 @@ const LedParkingBoard: React.FC<{ total: number; occupied: number; available: nu
     if (!ctx) return;
 
     // Deep dark LED panel background
-    ctx.fillStyle = '#091513';
+    ctx.fillStyle = '#151716';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Subtle LED dot grid texture
@@ -37,12 +37,12 @@ const LedParkingBoard: React.FC<{ total: number; occupied: number; available: nu
     }
 
     // Gold border
-    ctx.strokeStyle = '#C8A96A';
+    ctx.strokeStyle = '#E9A23B';
     ctx.lineWidth = 8;
     ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
     // Header
-    ctx.fillStyle = '#C8A96A';
+    ctx.fillStyle = '#E9A23B';
     ctx.font = 'bold 42px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('SMART PARKING  ·  LIVE DEMO', canvas.width / 2, 74);
@@ -53,8 +53,8 @@ const LedParkingBoard: React.FC<{ total: number; occupied: number; available: nu
 
     // 3 Main metrics
     const cols = [
-      { label: 'TOTAL', value: String(total), color: '#F4F0E7', x: 195 },
-      { label: 'OCCUPIED', value: String(occupied), color: '#C87855', x: 512 },
+      { label: 'TOTAL', value: String(total), color: '#F5F1E9', x: 195 },
+      { label: 'OCCUPIED', value: String(occupied), color: '#E65D42', x: 512 },
       { label: 'AVAILABLE', value: String(available), color: '#6DD09C', x: 830 },
     ];
 
@@ -69,9 +69,9 @@ const LedParkingBoard: React.FC<{ total: number; occupied: number; available: nu
     });
 
     // Footer status strip
-    ctx.fillStyle = '#102B27';
+    ctx.fillStyle = '#202321';
     ctx.fillRect(28, 314, canvas.width - 56, 46);
-    ctx.fillStyle = '#C8A96A';
+    ctx.fillStyle = '#E9A23B';
     ctx.font = '600 22px monospace';
     ctx.fillText(`RESERVED: ${reserved}   ·   VISITOR ZONE OPEN   ·   ANPR + GATE SYNC`, canvas.width / 2, 344);
 
@@ -107,13 +107,13 @@ const BrandSign: React.FC = () => {
     c.height = 180;
     const ctx = c.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#102B27';
+      ctx.fillStyle = '#202321';
       ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = '#C8A96A';
+      ctx.fillStyle = '#E9A23B';
       ctx.font = 'bold 74px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText('SMARTSOCIETY 360', c.width / 2, 94);
-      ctx.fillStyle = '#F4F0E7';
+      ctx.fillStyle = '#F5F1E9';
       ctx.font = '500 28px Arial, sans-serif';
       ctx.fillText('INTELLIGENT RESIDENTIAL GATE', c.width / 2, 144);
     }
@@ -178,19 +178,19 @@ export const SmartGate: React.FC = () => {
     // ANPR scan cone pulse
     if (scanConeRef.current) {
       const scanning = activeVehicle.anprStatus === 'scanning';
-      scanConeRef.current.visible = scanning || sceneIndex === 1 || sceneIndex === 6;
+      scanConeRef.current.visible = scanning || sceneIndex === 1 || sceneIndex === 7;
       const mat = scanConeRef.current.material as THREE.MeshBasicMaterial;
       if (scanning) {
-        mat.color.set('#C8A96A');
+        mat.color.set('#E9A23B');
         mat.opacity = 0.25 + Math.sin(state.clock.elapsedTime * 10) * 0.14;
       } else if (activeVehicle.anprStatus === 'matched') {
         mat.color.set('#6DD09C');
         mat.opacity = 0.14;
       } else if (activeVehicle.anprStatus === 'unknown') {
-        mat.color.set('#C87855');
+        mat.color.set('#E65D42');
         mat.opacity = 0.2;
       } else {
-        mat.color.set('#668B78');
+        mat.color.set('#737A76');
         mat.opacity = 0.06;
       }
     }
@@ -214,42 +214,42 @@ export const SmartGate: React.FC = () => {
       {/* Lane Divider Strip (separates Entry & Visitor Lanes) */}
       <mesh position={[0, 0.06, 2.2]} receiveShadow>
         <boxGeometry args={[0.38, 0.08, 12]} />
-        <meshStandardMaterial color="#C8A96A" roughness={0.4} metalness={0.3} />
+        <meshStandardMaterial color="#E9A23B" roughness={0.4} metalness={0.3} />
       </mesh>
 
       {/* Left & Right Sculptural Architectural Pillars */}
       <mesh position={[-7.2, 2.5, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.6, 5.0, 2.8]} />
-        <meshStandardMaterial color="#F4F0E7" roughness={0.75} />
+        <meshStandardMaterial color="#F5F1E9" roughness={0.75} />
       </mesh>
       <mesh position={[7.2, 2.5, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.6, 5.0, 2.8]} />
-        <meshStandardMaterial color="#F4F0E7" roughness={0.75} />
+        <meshStandardMaterial color="#F5F1E9" roughness={0.75} />
       </mesh>
       {/* Terracotta accent ribs on pillars */}
       <mesh position={[-6.32, 2.5, 0.8]} castShadow>
         <boxGeometry args={[0.18, 4.8, 0.9]} />
-        <meshStandardMaterial color="#C87855" roughness={0.65} />
+        <meshStandardMaterial color="#E65D42" roughness={0.65} />
       </mesh>
       <mesh position={[6.32, 2.5, 0.8]} castShadow>
         <boxGeometry args={[0.18, 4.8, 0.9]} />
-        <meshStandardMaterial color="#C87855" roughness={0.65} />
+        <meshStandardMaterial color="#E65D42" roughness={0.65} />
       </mesh>
 
       {/* Grand Cantilever Gate Canopy */}
       <mesh position={[0, 4.55, 0.2]} castShadow receiveShadow>
         <boxGeometry args={[18.2, 1.3, 4.1]} />
-        <meshStandardMaterial color="#102B27" roughness={0.42} metalness={0.32} />
+        <meshStandardMaterial color="#202321" roughness={0.42} metalness={0.32} />
       </mesh>
       {/* Warm terracotta soffit under canopy */}
       <mesh position={[0, 3.88, 0.2]}>
         <boxGeometry args={[17.4, 0.08, 3.6]} />
-        <meshStandardMaterial color="#C87855" roughness={0.6} />
+        <meshStandardMaterial color="#E65D42" roughness={0.6} />
       </mesh>
       {/* Gold fascia trim */}
       <mesh position={[0, 5.22, 2.26]}>
         <boxGeometry args={[18.2, 0.1, 0.08]} />
-        <meshStandardMaterial color="#C8A96A" roughness={0.3} metalness={0.7} />
+        <meshStandardMaterial color="#E9A23B" roughness={0.3} metalness={0.7} />
       </mesh>
       {/* Downlights under canopy */}
       {[-4.2, -1.8, 1.8, 4.2].map((x, idx) => (
@@ -278,19 +278,19 @@ export const SmartGate: React.FC = () => {
         {/* Cabin base */}
         <mesh position={[0, 1.35, 0]} castShadow receiveShadow>
           <boxGeometry args={[3.2, 2.7, 3.2]} />
-          <meshStandardMaterial color="#202723" roughness={0.55} />
+          <meshStandardMaterial color="#252927" roughness={0.55} />
         </mesh>
         {/* Cabin roof overhang */}
         <mesh position={[0, 2.82, 0]} castShadow>
           <boxGeometry args={[3.8, 0.24, 3.8]} />
-          <meshStandardMaterial color="#102B27" roughness={0.4} metalness={0.35} />
+          <meshStandardMaterial color="#202321" roughness={0.4} metalness={0.35} />
         </mesh>
         {/* Cabin warm glass window facing lane */}
         <mesh position={[1.62, 1.6, 0]} rotation={[0, Math.PI / 2, 0]}>
           <planeGeometry args={[2.3, 1.35]} />
           <meshStandardMaterial
-            color="#35554F"
-            emissive={nightGlow ? '#C8A96A' : '#668B78'}
+            color="#474D4A"
+            emissive={nightGlow ? '#E9A23B' : '#737A76'}
             emissiveIntensity={nightGlow ? 0.55 : 0.15}
             roughness={0.1}
             metalness={0.8}
@@ -300,8 +300,8 @@ export const SmartGate: React.FC = () => {
         <mesh position={[0, 1.6, 1.62]}>
           <planeGeometry args={[2.3, 1.35]} />
           <meshStandardMaterial
-            color="#35554F"
-            emissive={nightGlow ? '#C8A96A' : '#668B78'}
+            color="#474D4A"
+            emissive={nightGlow ? '#E9A23B' : '#737A76'}
             emissiveIntensity={nightGlow ? 0.5 : 0.12}
             roughness={0.1}
             metalness={0.8}
@@ -310,7 +310,7 @@ export const SmartGate: React.FC = () => {
         {/* Warm interior monitor glow */}
         <mesh position={[0.7, 1.35, 0.2]}>
           <boxGeometry args={[0.12, 0.45, 0.72]} />
-          <meshStandardMaterial color="#6DD09C" emissive="#4E9A74" emissiveIntensity={1.2} />
+          <meshStandardMaterial color="#6DD09C" emissive="#3FA67A" emissiveIntensity={1.2} />
         </mesh>
       </group>
 
@@ -328,12 +328,12 @@ export const SmartGate: React.FC = () => {
         {/* Uniform Torso */}
         <mesh position={[0, 1.18, 0]} castShadow>
           <boxGeometry args={[0.48, 0.62, 0.26]} />
-          <meshStandardMaterial color="#274740" roughness={0.7} />
+          <meshStandardMaterial color="#353A37" roughness={0.7} />
         </mesh>
         {/* Gold badge strip */}
         <mesh position={[0.12, 1.28, 0.14]}>
           <boxGeometry args={[0.1, 0.08, 0.02]} />
-          <meshStandardMaterial color="#C8A96A" metalness={0.8} roughness={0.2} />
+          <meshStandardMaterial color="#E9A23B" metalness={0.8} roughness={0.2} />
         </mesh>
         {/* Head */}
         <mesh position={[0, 1.66, 0]} castShadow>
@@ -343,12 +343,12 @@ export const SmartGate: React.FC = () => {
         {/* Guard Cap */}
         <mesh position={[0, 1.79, 0.02]} castShadow>
           <cylinderGeometry args={[0.2, 0.2, 0.1, 14]} />
-          <meshStandardMaterial color="#102B27" roughness={0.6} />
+          <meshStandardMaterial color="#202321" roughness={0.6} />
         </mesh>
         {/* Animated salute/signal arm */}
         <mesh ref={guardArmRef} position={[0.31, 1.32, 0.06]} castShadow>
           <boxGeometry args={[0.12, 0.48, 0.12]} />
-          <meshStandardMaterial color="#274740" roughness={0.7} />
+          <meshStandardMaterial color="#353A37" roughness={0.7} />
         </mesh>
       </group>
 
@@ -356,14 +356,14 @@ export const SmartGate: React.FC = () => {
       <group position={[-4.55, 0, 2.0]}>
         <mesh position={[0, 0.58, 0]} castShadow>
           <boxGeometry args={[0.52, 1.16, 0.52]} />
-          <meshStandardMaterial color="#C87855" roughness={0.45} metalness={0.3} />
+          <meshStandardMaterial color="#E65D42" roughness={0.45} metalness={0.3} />
         </mesh>
         {/* LED Status Indicator on pedestal */}
         <mesh position={[0, 1.22, 0]}>
           <sphereGeometry args={[0.12, 14, 14]} />
           <meshStandardMaterial
             color={gateState === 'open' || gateState === 'opening' ? '#6DD09C' : '#E05B45'}
-            emissive={gateState === 'open' || gateState === 'opening' ? '#4E9A74' : '#C84B31'}
+            emissive={gateState === 'open' || gateState === 'opening' ? '#3FA67A' : '#C84B31'}
             emissiveIntensity={2.0}
           />
         </mesh>
@@ -372,13 +372,13 @@ export const SmartGate: React.FC = () => {
           {/* Boom arm spanning across lanes */}
           <mesh position={[4.5, 0, 0]} castShadow>
             <boxGeometry args={[9.0, 0.12, 0.1]} />
-            <meshStandardMaterial color="#F4F0E7" roughness={0.4} />
+            <meshStandardMaterial color="#F5F1E9" roughness={0.4} />
           </mesh>
           {/* Hazard stripes */}
           {[1.1, 2.5, 3.9, 5.3, 6.7, 8.1].map((sx, idx) => (
             <mesh key={idx} position={[sx, 0, 0.055]}>
               <boxGeometry args={[0.68, 0.11, 0.015]} />
-              <meshStandardMaterial color="#C87855" roughness={0.5} />
+              <meshStandardMaterial color="#E65D42" roughness={0.5} />
             </mesh>
           ))}
         </group>
@@ -388,16 +388,16 @@ export const SmartGate: React.FC = () => {
       <group position={[0, 0, -0.4]}>
         <mesh ref={leftGateRef} position={[-2.1, 1.05, 0]} castShadow>
           <boxGeometry args={[4.1, 2.1, 0.14]} />
-          <meshStandardMaterial color="#202723" roughness={0.5} metalness={0.55} />
+          <meshStandardMaterial color="#252927" roughness={0.5} metalness={0.55} />
         </mesh>
         <mesh ref={rightGateRef} position={[2.1, 1.05, 0]} castShadow>
           <boxGeometry args={[4.1, 2.1, 0.14]} />
-          <meshStandardMaterial color="#202723" roughness={0.5} metalness={0.55} />
+          <meshStandardMaterial color="#252927" roughness={0.5} metalness={0.55} />
         </mesh>
         {/* Floor track */}
         <mesh position={[0, 0.045, 0]}>
           <boxGeometry args={[12.5, 0.04, 0.24]} />
-          <meshStandardMaterial color="#C8A96A" roughness={0.4} metalness={0.7} />
+          <meshStandardMaterial color="#E9A23B" roughness={0.4} metalness={0.7} />
         </mesh>
       </group>
 
@@ -410,21 +410,21 @@ export const SmartGate: React.FC = () => {
         {/* Camera Head angled at approach lane */}
         <mesh position={[-0.25, 3.55, 0.25]} rotation={[0.35, -0.65, 0]} castShadow>
           <boxGeometry args={[0.28, 0.22, 0.56]} />
-          <meshStandardMaterial color="#102B27" roughness={0.35} metalness={0.65} />
+          <meshStandardMaterial color="#202321" roughness={0.35} metalness={0.65} />
         </mesh>
         {/* Lens indicator LED */}
         <mesh position={[-0.4, 3.46, 0.48]}>
           <sphereGeometry args={[0.06, 10, 10]} />
           <meshStandardMaterial
-            color={activeVehicle.anprStatus === 'matched' ? '#6DD09C' : activeVehicle.anprStatus === 'unknown' ? '#C87855' : '#C8A96A'}
-            emissive={activeVehicle.anprStatus === 'matched' ? '#6DD09C' : activeVehicle.anprStatus === 'unknown' ? '#C87855' : '#C8A96A'}
+            color={activeVehicle.anprStatus === 'matched' ? '#6DD09C' : activeVehicle.anprStatus === 'unknown' ? '#E65D42' : '#E9A23B'}
+            emissive={activeVehicle.anprStatus === 'matched' ? '#6DD09C' : activeVehicle.anprStatus === 'unknown' ? '#E65D42' : '#E9A23B'}
             emissiveIntensity={2.0}
           />
         </mesh>
         {/* Animated ANPR scan cone */}
         <mesh ref={scanConeRef} position={[-2.6, 1.9, 2.0]} rotation={[0.68, 0, -0.68]}>
           <coneGeometry args={[2.1, 6.2, 20, 1, true]} />
-          <meshBasicMaterial color="#C8A96A" transparent opacity={0.14} side={THREE.DoubleSide} depthWrite={false} />
+          <meshBasicMaterial color="#E9A23B" transparent opacity={0.14} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       </group>
 

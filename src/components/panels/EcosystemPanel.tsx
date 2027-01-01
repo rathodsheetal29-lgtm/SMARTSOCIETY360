@@ -17,10 +17,10 @@ export const EcosystemPanel: React.FC = () => {
   return (
     <div className="pointer-events-auto arch-panel rounded-2xl p-5 w-[780px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-140px)] overflow-y-auto arch-scroll">
       <div className="flex items-center justify-between mb-3">
-        <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#C8A96A]">
+        <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#E9A23B]">
           Interactive Role Hierarchy · Click Any Node
         </span>
-        <span className="text-[10px] font-mono-tech text-[#F4F0E7]/55">RBAC TENANT MODEL</span>
+        <span className="text-[10px] font-mono-tech text-[#F5F1E9]/55">RBAC TENANT MODEL</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -28,20 +28,20 @@ export const EcosystemPanel: React.FC = () => {
         <div className="md:col-span-7 space-y-2.5">
           {/* Brand Root */}
           <div className="text-center">
-            <span className="inline-block px-4 py-1.5 rounded-full bg-[#C8A96A] text-[#0B1F1C] font-mono-tech text-[11px] font-bold tracking-wider">
+            <span className="inline-block px-4 py-1.5 rounded-full bg-[#E9A23B] text-[#171918] font-mono-tech text-[11px] font-bold tracking-wider">
               SMARTSOCIETY 360
             </span>
           </div>
           <div className="flex justify-center">
-            <div className="h-3 w-px bg-[#C8A96A]/50" />
+            <div className="h-3 w-px bg-[#E9A23B]/50" />
           </div>
           <div className="text-center">
             <button
               onClick={() => setSelectedId('society')}
               className={`px-4 py-1.5 rounded-lg border text-[12px] font-semibold transition ${
                 selectedId === 'society'
-                  ? 'bg-[#1C423B] border-[#C8A96A] text-[#F4F0E7]'
-                  : 'bg-[#0D211E] border-[#F4F0E7]/15 text-[#F4F0E7]/85 hover:border-[#C8A96A]/50'
+                  ? 'bg-[#313633] border-[#E9A23B] text-[#F5F1E9]'
+                  : 'bg-[#1A1D1B] border-[#F5F1E9]/15 text-[#F5F1E9]/85 hover:border-[#E9A23B]/50'
               }`}
             >
               SOCIETY (Isolated Tenant)
@@ -51,13 +51,13 @@ export const EcosystemPanel: React.FC = () => {
           {/* 5 Stakeholder Groups */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
             {ROLE_TREE.children?.map((branch) => (
-              <div key={branch.id} className="rounded-xl bg-[#0D211E]/90 border border-[#F4F0E7]/10 p-2.5">
+              <div key={branch.id} className="rounded-xl bg-[#1A1D1B]/90 border border-[#F5F1E9]/10 p-2.5">
                 <button
                   onClick={() => setSelectedId(branch.id)}
                   className={`w-full flex items-center justify-between text-left px-2.5 py-1.5 rounded-lg text-[12px] font-semibold transition mb-1.5 ${
                     selectedId === branch.id
-                      ? 'bg-[#C8A96A] text-[#0B1F1C]'
-                      : 'bg-[#202723] text-[#F4F0E7] hover:bg-[#1C3A34]'
+                      ? 'bg-[#E9A23B] text-[#171918]'
+                      : 'bg-[#252927] text-[#F5F1E9] hover:bg-[#303432]'
                   }`}
                 >
                   <span>{branch.title}</span>
@@ -70,8 +70,8 @@ export const EcosystemPanel: React.FC = () => {
                       onClick={() => setSelectedId(leaf.id)}
                       className={`px-2 py-1 rounded-md text-[10px] border transition ${
                         selectedId === leaf.id
-                          ? 'bg-[#4E9A74] text-[#0B1F1C] border-[#4E9A74] font-bold'
-                          : 'bg-[#142622] text-[#F4F0E7]/75 border-[#F4F0E7]/10 hover:border-[#C8A96A]/50'
+                          ? 'bg-[#3FA67A] text-[#171918] border-[#3FA67A] font-bold'
+                          : 'bg-[#232725] text-[#F5F1E9]/75 border-[#F5F1E9]/10 hover:border-[#E9A23B]/50'
                       }`}
                     >
                       {leaf.title}
@@ -84,24 +84,24 @@ export const EcosystemPanel: React.FC = () => {
         </div>
 
         {/* Role Details Inspector */}
-        <div className="md:col-span-5 rounded-xl bg-[#0D211E] border border-[#C8A96A]/35 p-4 flex flex-col justify-between">
+        <div className="md:col-span-5 rounded-xl bg-[#1A1D1B] border border-[#E9A23B]/35 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Shield className="w-4 h-4 text-[#C8A96A]" />
-              <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#C8A96A]">
+              <Shield className="w-4 h-4 text-[#E9A23B]" />
+              <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#E9A23B]">
                 {selected.group}
               </span>
             </div>
-            <h4 className="font-display text-2xl font-bold text-[#F4F0E7] mb-2">{selected.title}</h4>
-            <p className="text-[12px] text-[#F4F0E7]/75 leading-relaxed mb-3">{selected.summary}</p>
+            <h4 className="font-display text-2xl font-bold text-[#F5F1E9] mb-2">{selected.title}</h4>
+            <p className="text-[12px] text-[#F5F1E9]/75 leading-relaxed mb-3">{selected.summary}</p>
 
-            <div className="text-[10px] font-mono-tech uppercase tracking-wider text-[#F4F0E7]/50 mb-1.5">
+            <div className="text-[10px] font-mono-tech uppercase tracking-wider text-[#F5F1E9]/50 mb-1.5">
               Responsibilities
             </div>
             <ul className="space-y-1.5 mb-3">
               {selected.responsibilities.map((r) => (
-                <li key={r} className="text-[11px] text-[#F4F0E7]/85 flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#C8A96A] shrink-0" />
+                <li key={r} className="text-[11px] text-[#F5F1E9]/85 flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#E9A23B] shrink-0" />
                   <span>{r}</span>
                 </li>
               ))}
@@ -109,14 +109,14 @@ export const EcosystemPanel: React.FC = () => {
           </div>
 
           <div>
-            <div className="text-[10px] font-mono-tech uppercase tracking-wider text-[#F4F0E7]/50 mb-1.5">
+            <div className="text-[10px] font-mono-tech uppercase tracking-wider text-[#F5F1E9]/50 mb-1.5">
               Platform Permissions
             </div>
             <div className="flex flex-wrap gap-1.5">
               {selected.permissions.map((p) => (
                 <span
                   key={p}
-                  className="px-2 py-0.5 rounded-md bg-[#4E9A74]/18 border border-[#4E9A74]/40 text-[#7CE0AC] text-[10px] font-mono-tech"
+                  className="px-2 py-0.5 rounded-md bg-[#3FA67A]/18 border border-[#3FA67A]/40 text-[#7CE0AC] text-[10px] font-mono-tech"
                 >
                   {p}
                 </span>

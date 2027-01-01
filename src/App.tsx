@@ -6,7 +6,7 @@ import { PresentationHUD } from './components/PresentationHUD';
 export const App: React.FC = () => {
   return (
     <SocietyProvider>
-      <div className="relative w-full h-full overflow-hidden bg-[#0B1F1C]">
+      <div className="relative w-full h-full overflow-hidden bg-[#171918]">
         <TownshipWorld />
         <PresentationHUD />
       </div>

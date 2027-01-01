@@ -29,14 +29,14 @@ const ResidentialTower: React.FC<TowerProps> = ({
       {/* Ground Podium Plinth */}
       <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
         <boxGeometry args={[width + 1.4, 0.9, depth + 1.4]} />
-        <meshStandardMaterial color="#202723" roughness={0.65} />
+        <meshStandardMaterial color="#252927" roughness={0.65} />
       </mesh>
       {/* Warm Ivory Entrance Lobby Glass */}
       <mesh position={[0, 1.3, depth / 2 + 0.05]}>
         <boxGeometry args={[width * 0.55, 1.4, 0.16]} />
         <meshStandardMaterial
-          color="#C8A96A"
-          emissive="#C8A96A"
+          color="#E9A23B"
+          emissive="#E9A23B"
           emissiveIntensity={nightGlow ? 1.15 : 0.25}
           roughness={0.2}
           metalness={0.5}
@@ -47,7 +47,7 @@ const ResidentialTower: React.FC<TowerProps> = ({
       <mesh position={[0, totalH / 2 + 0.9, 0]} castShadow receiveShadow>
         <boxGeometry args={[width - 0.5, totalH, depth - 0.5]} />
         <meshStandardMaterial
-          color="#163530"
+          color="#2B302E"
           roughness={0.22}
           metalness={0.55}
         />
@@ -66,7 +66,7 @@ const ResidentialTower: React.FC<TowerProps> = ({
             {/* Front & Back Glass Balcony Railing */}
             <mesh position={[0, 0.36, depth / 2 + 0.12]}>
               <boxGeometry args={[width - 0.2, 0.48, 0.08]} />
-              <meshStandardMaterial color="#284A43" transparent opacity={0.72} roughness={0.12} metalness={0.6} />
+              <meshStandardMaterial color="#3A403D" transparent opacity={0.72} roughness={0.12} metalness={0.6} />
             </mesh>
             {/* Subtle evening warm interior apartment glow */}
             {litRow && (
@@ -89,29 +89,29 @@ const ResidentialTower: React.FC<TowerProps> = ({
       {[-width * 0.46, 0, width * 0.46].map((fx, idx) => (
         <mesh key={idx} position={[fx, totalH / 2 + 1.0, depth / 2 + 0.18]} castShadow>
           <boxGeometry args={[0.26, totalH + 0.2, 0.42]} />
-          <meshStandardMaterial color="#C87855" roughness={0.6} />
+          <meshStandardMaterial color="#E65D42" roughness={0.6} />
         </mesh>
       ))}
       {[-width * 0.46, width * 0.46].map((fx, idx) => (
         <mesh key={`b-${idx}`} position={[fx, totalH / 2 + 1.0, -depth / 2 - 0.18]} castShadow>
           <boxGeometry args={[0.26, totalH + 0.2, 0.42]} />
-          <meshStandardMaterial color="#C87855" roughness={0.6} />
+          <meshStandardMaterial color="#E65D42" roughness={0.6} />
         </mesh>
       ))}
 
       {/* Crown Rooftop Pergola & Gold Trim */}
       <mesh position={[0, totalH + 1.25, 0]} castShadow>
         <boxGeometry args={[width + 0.6, 0.45, depth + 0.6]} />
-        <meshStandardMaterial color="#102B27" roughness={0.45} metalness={0.35} />
+        <meshStandardMaterial color="#202321" roughness={0.45} metalness={0.35} />
       </mesh>
       <mesh position={[0, totalH + 1.5, 0]}>
         <boxGeometry args={[width + 0.62, 0.09, depth + 0.62]} />
-        <meshStandardMaterial color="#C8A96A" roughness={0.32} metalness={0.72} />
+        <meshStandardMaterial color="#E9A23B" roughness={0.32} metalness={0.72} />
       </mesh>
       {/* Penthouse Lounge */}
       <mesh position={[0, totalH + 2.05, 0]} castShadow>
         <boxGeometry args={[width * 0.56, 1.1, depth * 0.56]} />
-        <meshStandardMaterial color="#202723" roughness={0.55} />
+        <meshStandardMaterial color="#252927" roughness={0.55} />
       </mesh>
     </group>
   );
@@ -139,14 +139,14 @@ const ClubhouseAmenities: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => 
       <group position={[0, 0.2, -4.5]}>
         <mesh position={[0, 1.9, 0]} castShadow receiveShadow>
           <boxGeometry args={[12.5, 3.8, 6.2]} />
-          <meshStandardMaterial color="#102B27" roughness={0.42} metalness={0.28} />
+          <meshStandardMaterial color="#202321" roughness={0.42} metalness={0.28} />
         </mesh>
         {/* Floor-to-ceiling illuminated lounge glazing */}
         <mesh position={[0, 1.75, 3.12]}>
           <planeGeometry args={[10.8, 2.9]} />
           <meshStandardMaterial
-            color="#355C54"
-            emissive="#C8A96A"
+            color="#4A504D"
+            emissive="#E9A23B"
             emissiveIntensity={nightGlow ? 0.72 : 0.16}
             roughness={0.12}
             metalness={0.7}
@@ -155,12 +155,12 @@ const ClubhouseAmenities: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => 
         {/* Floating Cantilevered Roof */}
         <mesh position={[0, 4.15, 0.6]} castShadow>
           <boxGeometry args={[15.0, 0.55, 8.6]} />
-          <meshStandardMaterial color="#C87855" roughness={0.58} />
+          <meshStandardMaterial color="#E65D42" roughness={0.58} />
         </mesh>
         {/* Gold Rim */}
         <mesh position={[0, 4.46, 0.6]}>
           <boxGeometry args={[15.04, 0.08, 8.64]} />
-          <meshStandardMaterial color="#C8A96A" roughness={0.35} metalness={0.7} />
+          <meshStandardMaterial color="#E9A23B" roughness={0.35} metalness={0.7} />
         </mesh>
       </group>
 
@@ -188,17 +188,17 @@ const ClubhouseAmenities: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => 
       <group position={[5.2, 0.22, 4.2]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[5.4, 9.2]} />
-          <meshStandardMaterial color="#4C6F5F" roughness={0.78} />
+          <meshStandardMaterial color="#5C6560" roughness={0.78} />
         </mesh>
         {/* Court white boundary */}
         <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[2.3, 2.38, 4]} />
-          <meshBasicMaterial color="#F4F0E7" />
+          <meshBasicMaterial color="#F5F1E9" />
         </mesh>
         {/* Net */}
         <mesh position={[0, 0.45, 0]}>
           <boxGeometry args={[4.8, 0.06, 0.06]} />
-          <meshStandardMaterial color="#F4F0E7" />
+          <meshStandardMaterial color="#F5F1E9" />
         </mesh>
       </group>
     </group>
@@ -209,7 +209,7 @@ const ClubhouseAmenities: React.FC<{ nightGlow: boolean }> = ({ nightGlow }) => 
 const ArchTree: React.FC<{ position: [number, number, number]; scale?: number; tone?: string }> = ({
   position,
   scale = 1,
-  tone = '#3B5E4D',
+  tone = '#48594F',
 }) => (
   <group position={position} scale={scale}>
     <mesh position={[0, 0.8, 0]} castShadow>
@@ -222,7 +222,7 @@ const ArchTree: React.FC<{ position: [number, number, number]; scale?: number; t
     </mesh>
     <mesh position={[0.45, 2.55, 0.25]} castShadow>
       <dodecahedronGeometry args={[0.68, 0]} />
-      <meshStandardMaterial color="#668B78" roughness={0.85} />
+      <meshStandardMaterial color="#737A76" roughness={0.85} />
     </mesh>
   </group>
 );
@@ -259,13 +259,13 @@ export const TownshipBuildings: React.FC = () => {
       {/* Master Ground Lawn Plane */}
       <mesh position={[0, -0.02, -2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[120, 110]} />
-        <meshStandardMaterial color="#274036" roughness={0.95} />
+        <meshStandardMaterial color="#363C38" roughness={0.95} />
       </mesh>
 
       {/* Landscaped Central Courtyard Plaza */}
       <mesh position={[-2, 0.01, -2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[18, 18]} />
-        <meshStandardMaterial color="#4A6B5B" roughness={0.92} />
+        <meshStandardMaterial color="#545B56" roughness={0.92} />
       </mesh>
       {/* Courtyard Water Fountain & Gold Ring */}
       <group position={[0, 0.08, 1.8]}>
@@ -279,7 +279,7 @@ export const TownshipBuildings: React.FC = () => {
         </mesh>
         <mesh position={[0, 0.65, 0]} castShadow>
           <cylinderGeometry args={[0.25, 0.55, 1.1, 16]} />
-          <meshStandardMaterial color="#C8A96A" roughness={0.35} metalness={0.72} />
+          <meshStandardMaterial color="#E9A23B" roughness={0.35} metalness={0.72} />
         </mesh>
       </group>
 
@@ -301,7 +301,7 @@ export const TownshipBuildings: React.FC = () => {
       {[-9, -5, -1, 3, 7, 11].map((z) => (
         <mesh key={z} position={[0, 0.038, z]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.16, 1.8]} />
-          <meshBasicMaterial color="#C8A96A" transparent opacity={0.55} />
+          <meshBasicMaterial color="#E9A23B" transparent opacity={0.55} />
         </mesh>
       ))}
 
@@ -317,11 +317,11 @@ export const TownshipBuildings: React.FC = () => {
       {/* Top terracotta coping on compound wall */}
       <mesh position={[-21, 1.76, 17]}>
         <boxGeometry args={[26.1, 0.16, 0.7]} />
-        <meshStandardMaterial color="#C87855" roughness={0.68} />
+        <meshStandardMaterial color="#E65D42" roughness={0.68} />
       </mesh>
       <mesh position={[21, 1.76, 17]}>
         <boxGeometry args={[26.1, 0.16, 0.7]} />
-        <meshStandardMaterial color="#C87855" roughness={0.68} />
+        <meshStandardMaterial color="#E65D42" roughness={0.68} />
       </mesh>
 
       {/* Three Luxury Residential Towers */}
@@ -338,7 +338,7 @@ export const TownshipBuildings: React.FC = () => {
           key={idx}
           position={[x, y, z]}
           scale={s}
-          tone={idx % 2 === 0 ? '#2F5243' : '#3E6553'}
+          tone={idx % 2 === 0 ? '#425249' : '#54665B'}
         />
       ))}
 

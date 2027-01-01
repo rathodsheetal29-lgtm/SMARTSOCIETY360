@@ -4,10 +4,10 @@ import { ThreeEvent } from '@react-three/fiber';
 import { useSociety, ParkingSlot, ParkingZoneId } from '../../store/societyStore';
 
 const STATUS_COLOR = {
-  vacant: '#4E9A74',     // Emerald Green
-  occupied: '#C87855',   // Terracotta
-  reserved: '#C8A96A',   // Soft Gold
-  unavailable: '#5C6460', // Muted Grey
+  vacant: '#3FA67A',     // Emerald Green
+  occupied: '#E65D42',   // Terracotta
+  reserved: '#E9A23B',   // Soft Gold
+  unavailable: '#737A76', // Muted Grey
 };
 
 // Zone world offsets inside the parking plaza (east side of township)
@@ -26,7 +26,7 @@ const MiniParkedCar: React.FC<{ color: string; position: [number, number, number
     </mesh>
     <mesh position={[0, 0.4, -0.08]}>
       <boxGeometry args={[0.62, 0.22, 0.78]} />
-      <meshStandardMaterial color="#102B27" roughness={0.18} metalness={0.75} />
+      <meshStandardMaterial color="#202321" roughness={0.18} metalness={0.75} />
     </mesh>
   </group>
 );
@@ -50,12 +50,12 @@ export const ParkingDeck: React.FC = () => {
       c.height = 72;
       const ctx = c.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = '#102B27';
+        ctx.fillStyle = '#202321';
         ctx.fillRect(0, 0, c.width, c.height);
-        ctx.strokeStyle = '#C8A96A';
+        ctx.strokeStyle = '#E9A23B';
         ctx.lineWidth = 4;
         ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
-        ctx.fillStyle = '#F4F0E7';
+        ctx.fillStyle = '#F5F1E9';
         ctx.font = 'bold 28px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -83,11 +83,11 @@ export const ParkingDeck: React.FC = () => {
       {/* Decorative Gold Perimeter Curb */}
       <mesh position={[19.5, 0.055, -19.5]}>
         <boxGeometry args={[28.5, 0.08, 0.18]} />
-        <meshStandardMaterial color="#C8A96A" roughness={0.5} metalness={0.4} />
+        <meshStandardMaterial color="#E9A23B" roughness={0.5} metalness={0.4} />
       </mesh>
       <mesh position={[19.5, 0.055, 9.5]}>
         <boxGeometry args={[28.5, 0.08, 0.18]} />
-        <meshStandardMaterial color="#C8A96A" roughness={0.5} metalness={0.4} />
+        <meshStandardMaterial color="#E9A23B" roughness={0.5} metalness={0.4} />
       </mesh>
 
       {/* Zone Header Strips */}
@@ -129,7 +129,7 @@ export const ParkingDeck: React.FC = () => {
               <boxGeometry args={[1.02, 0.04, 1.88]} />
               <meshStandardMaterial
                 color={baseColor}
-                emissive={isSelected || isRecentlyEntered ? '#C8A96A' : baseColor}
+                emissive={isSelected || isRecentlyEntered ? '#E9A23B' : baseColor}
                 emissiveIntensity={isSelected ? 0.9 : isRecentlyEntered ? 0.75 : dimmed ? 0.02 : 0.16}
                 transparent
                 opacity={dimmed ? 0.22 : 0.94}
@@ -141,7 +141,7 @@ export const ParkingDeck: React.FC = () => {
             {(isSelected || isRecentlyEntered) && (
               <mesh position={[0, 0.14, 0]}>
                 <boxGeometry args={[1.12, 0.08, 1.98]} />
-                <meshBasicMaterial color="#C8A96A" wireframe />
+                <meshBasicMaterial color="#E9A23B" wireframe />
               </mesh>
             )}
 

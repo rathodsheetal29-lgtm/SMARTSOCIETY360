@@ -7,6 +7,27 @@ export type ParkingZoneId = 'P1' | 'P2' | 'PD' | 'VZ';
 export type LightingMode = 'day' | 'dusk' | 'evening';
 export type GateState = 'closed' | 'opening' | 'open' | 'closing';
 export type GateScenario = 'idle' | 'preapproved' | 'request' | 'delivery';
+export type DeliveryType = 'food' | 'grocery' | 'courier' | 'cab' | 'guest';
+export type DeliveryStatus = 'arrived' | 'awaiting' | 'approved' | 'rejected' | 'completed';
+
+export interface DeliveryDemoState {
+  type: DeliveryType;
+  partnerName: string;
+  mobile: string;
+  vehicleNumber: string;
+  flatNumber: string;
+  status: DeliveryStatus;
+  step: number; // 0=arrived, 1=registered/awaiting, 2=approved/entering, 3=completed, -1=rejected
+  residentNote: string;
+}
+
+const DELIVERY_PRESETS: Record<DeliveryType, { name: string; mobile: string; vehicle: string; flat: string }> = {
+  food: { name: 'Rahul', mobile: '98XXX X4120', vehicle: 'GJ-01-FD-4820', flat: 'B-1204' },
+  grocery: { name: 'Suresh', mobile: '98XXX X7312', vehicle: 'GJ-01-GR-2190', flat: 'A-604' },
+  courier: { name: 'Amit', mobile: '97XXX X8850', vehicle: 'GJ-01-CR-6632', flat: 'C-301' },
+  cab: { name: 'Vikram (Cab)', mobile: '99XXX X1904', vehicle: 'GJ-01-TA-3319', flat: 'B-802' },
+  guest: { name: 'Meera Guest', mobile: '98XXX X5511', vehicle: 'MH-02-SM-9012', flat: 'A-804' },
+};
 
 export interface ParkingSlot {
   id: string;
@@ -199,6 +220,15 @@ interface SocietyContextValue {
   simulateVehicleExit: () => void;
   resetDemo: () => void;
   lastEnteredSlot: string | null;
+  // Shared Food & Multi-Type Delivery Demo state
+  delivery: DeliveryDemoState;
+  setDeliveryType: (type: DeliveryType) => void;
+  updateDeliveryField: (field: 'partnerName' | 'mobile' | 'vehicleNumber' | 'flatNumber', value: string) => void;
+  registerDelivery: () => void;
+  approveDelivery: () => void;
+  rejectDelivery: () => void;
+  completeDelivery: () => void;
+  resetDelivery: () => void;
 }
 
 const DEFAULT_VEHICLE: ActiveVehicle = {
@@ -208,7 +238,7 @@ const DEFAULT_VEHICLE: ActiveVehicle = {
   hostFlat: 'A-804',
   purpose: 'Family Guest Visit',
   vehicleStyle: 'suv',
-  color: '#F4F0E7',
+  color: '#F5F1E9',
   anprStatus: 'idle',
 };
 
@@ -232,6 +262,17 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [gateMessage, setGateMessage] = useState('Gate closed. Select a demo scenario to begin.');
   const [gateLogs, setGateLogs] = useState<GateLogEntry[]>(INITIAL_LOGS);
   const [lastEnteredSlot, setLastEnteredSlot] = useState<string | null>(null);
+
+  const [delivery, setDelivery] = useState<DeliveryDemoState>({
+    type: 'food',
+    partnerName: DELIVERY_PRESETS.food.name,
+    mobile: DELIVERY_PRESETS.food.mobile,
+    vehicleNumber: DELIVERY_PRESETS.food.vehicle,
+    flatNumber: DELIVERY_PRESETS.food.flat,
+    status: 'arrived',
+    step: 0,
+    residentNote: 'Delivery partner stopped at main gate. Register to alert resident.',
+  });
 
   const timersRef = useRef<number[]>([]);
   const clearTimers = () => {
@@ -414,7 +455,7 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           hostFlat: 'A-804',
           purpose: 'Pre-Approved Family Guest',
           vehicleStyle: 'suv',
-          color: '#F4F0E7',
+          color: '#F5F1E9',
           anprStatus: 'idle',
         };
         setActiveVehicle(v);
@@ -475,7 +516,7 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           hostFlat: 'C-301',
           purpose: 'Parcel Delivery · OTP Verified',
           vehicleStyle: 'van',
-          color: '#C87855',
+          color: '#E65D42',
           anprStatus: 'idle',
         };
         setActiveVehicle(v);
@@ -583,6 +624,160 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [lastEnteredSlot]);
 
+  const setDeliveryType = useCallback((type: DeliveryType) => {
+    soundEngine.playClick();
+    const p = DELIVERY_PRESETS[type];
+    setGateState('closed');
+    setDelivery({
+      type,
+      partnerName: p.name,
+      mobile: p.mobile,
+      vehicleNumber: p.vehicle,
+      flatNumber: p.flat,
+      status: 'arrived',
+      step: 0,
+      residentNote: 'Arrived at closed main gate. Ready for guard registration.',
+    });
+  }, []);
+
+  const updateDeliveryField = useCallback(
+    (field: 'partnerName' | 'mobile' | 'vehicleNumber' | 'flatNumber', value: string) => {
+      setDelivery((prev) => ({ ...prev, [field]: value }));
+    },
+    []
+  );
+
+  const registerDelivery = useCallback(() => {
+    soundEngine.playScan();
+    setDelivery((prev) => ({
+      ...prev,
+      status: 'awaiting',
+      step: 1,
+      residentNote: `Notification sent to Flat ${prev.flatNumber}. Awaiting resident decision.`,
+    }));
+    setGateMessage('Delivery registered — resident approval notification sent.');
+  }, []);
+
+  const approveDelivery = useCallback(() => {
+    clearTimers();
+    soundEngine.playApprove();
+    setDelivery((prev) => {
+      const label =
+        prev.type === 'food'
+          ? 'Food Delivery'
+          : prev.type === 'grocery'
+          ? 'Grocery Delivery'
+          : prev.type === 'courier'
+          ? 'Courier / Parcel'
+          : prev.type === 'cab'
+          ? 'Cab Entry'
+          : 'Guest Visit';
+      setGateLogs((logs) => [
+        {
+          id: `del-${Date.now()}`,
+          timestamp: nowTimeStr(),
+          vehicleNumber: prev.vehicleNumber,
+          visitorName: `${prev.partnerName} (${label})`,
+          type: prev.type === 'guest' ? 'Visitor Request' : 'Delivery',
+          flat: prev.flatNumber,
+          decision: 'Approved',
+        },
+        ...logs.slice(0, 14),
+      ]);
+      return {
+        ...prev,
+        status: 'approved',
+        step: 2,
+        residentNote: `APPROVED by Flat ${prev.flatNumber}. Gate & boom barrier opening — scooter entering society.`,
+      };
+    });
+    setGateState('opening');
+    soundEngine.playGateServo();
+    setGateMessage('Delivery approved — gate & boom barrier opening.');
+    later(() => setGateState('open'), 950);
+    later(() => setGateState('closing'), 4800);
+    later(() => setGateState('closed'), 6100);
+  }, []);
+
+  const rejectDelivery = useCallback(() => {
+    clearTimers();
+    soundEngine.playReject();
+    setGateState('closed');
+    setDelivery((prev) => {
+      const label =
+        prev.type === 'food'
+          ? 'Food Delivery'
+          : prev.type === 'grocery'
+          ? 'Grocery Delivery'
+          : prev.type === 'courier'
+          ? 'Courier / Parcel'
+          : prev.type === 'cab'
+          ? 'Cab Entry'
+          : 'Guest Visit';
+      setGateLogs((logs) => [
+        {
+          id: `del-rej-${Date.now()}`,
+          timestamp: nowTimeStr(),
+          vehicleNumber: prev.vehicleNumber,
+          visitorName: `${prev.partnerName} (${label})`,
+          type: prev.type === 'guest' ? 'Visitor Request' : 'Delivery',
+          flat: prev.flatNumber,
+          decision: 'Rejected',
+        },
+        ...logs.slice(0, 14),
+      ]);
+      return {
+        ...prev,
+        status: 'rejected',
+        step: -1,
+        residentNote: `REJECTED by Flat ${prev.flatNumber}. Gate remains closed. Logged in security dashboard.`,
+      };
+    });
+    setGateMessage('Delivery entry rejected by resident. Gate remains closed.');
+  }, []);
+
+  const completeDelivery = useCallback(() => {
+    soundEngine.playApprove();
+    setDelivery((prev) => {
+      setGateLogs((logs) => [
+        {
+          id: `del-done-${Date.now()}`,
+          timestamp: nowTimeStr(),
+          vehicleNumber: prev.vehicleNumber,
+          visitorName: `${prev.partnerName} · Delivered`,
+          type: 'Delivery',
+          flat: prev.flatNumber,
+          decision: 'Exited',
+        },
+        ...logs.slice(0, 14),
+      ]);
+      return {
+        ...prev,
+        status: 'completed',
+        step: 3,
+        residentNote: `Delivery Entry Completed for Flat ${prev.flatNumber}. Resident & security dashboard updated.`,
+      };
+    });
+    setGateMessage('Delivery completed and recorded in security dashboard.');
+  }, []);
+
+  const resetDelivery = useCallback(() => {
+    clearTimers();
+    soundEngine.playClick();
+    setGateState('closed');
+    setDelivery({
+      type: 'food',
+      partnerName: DELIVERY_PRESETS.food.name,
+      mobile: DELIVERY_PRESETS.food.mobile,
+      vehicleNumber: DELIVERY_PRESETS.food.vehicle,
+      flatNumber: DELIVERY_PRESETS.food.flat,
+      status: 'arrived',
+      step: 0,
+      residentNote: 'Delivery partner stopped at main gate. Register to alert resident.',
+    });
+    setGateMessage('Delivery demo reset to arrival state.');
+  }, []);
+
   const resetDemo = useCallback(() => {
     clearTimers();
     soundEngine.playClick();
@@ -598,6 +793,16 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setGateMessage('Demo reset to baseline: 200 total, 142 occupied, 58 available.');
     setGateLogs(INITIAL_LOGS);
     setLastEnteredSlot(null);
+    setDelivery({
+      type: 'food',
+      partnerName: DELIVERY_PRESETS.food.name,
+      mobile: DELIVERY_PRESETS.food.mobile,
+      vehicleNumber: DELIVERY_PRESETS.food.vehicle,
+      flatNumber: DELIVERY_PRESETS.food.flat,
+      status: 'arrived',
+      step: 0,
+      residentNote: 'Delivery partner stopped at main gate. Register to alert resident.',
+    });
   }, []);
 
   return (
@@ -631,6 +836,14 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         simulateVehicleExit,
         resetDemo,
         lastEnteredSlot,
+        delivery,
+        setDeliveryType,
+        updateDeliveryField,
+        registerDelivery,
+        approveDelivery,
+        rejectDelivery,
+        completeDelivery,
+        resetDelivery,
       }}
     >
       {children}
