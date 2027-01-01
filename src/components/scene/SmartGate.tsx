@@ -178,7 +178,7 @@ export const SmartGate: React.FC = () => {
     // ANPR scan cone pulse
     if (scanConeRef.current) {
       const scanning = activeVehicle.anprStatus === 'scanning';
-      scanConeRef.current.visible = scanning || sceneIndex === 1 || sceneIndex === 3 || sceneIndex === 8;
+      scanConeRef.current.visible = scanning || sceneIndex === 1 || sceneIndex === 3 || sceneIndex === 9;
       const mat = scanConeRef.current.material as THREE.MeshBasicMaterial;
       if (scanning) {
         mat.color.set('#E9A23B');

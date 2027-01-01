@@ -67,6 +67,43 @@ export interface WrongParkingAlert {
   message: string;
 }
 
+export type StaffRole = 'Maid' | 'Cook' | 'Cleaner' | 'Driver' | 'Nanny' | 'Other';
+export type StaffVerification = 'verified' | 'pending' | 'revoked' | 'expired';
+export type StaffAttendance = 'not-arrived' | 'inside' | 'exited';
+
+export interface StaffProfile {
+  id: string;
+  name: string;
+  role: StaffRole;
+  mobile: string;
+  initials: string;
+  avatarColor: string;
+  verificationStatus: StaffVerification;
+  authorizedFlats: string[];
+  shift: string;
+  attendanceStatus: StaffAttendance;
+  entryTime?: string;
+  exitTime?: string;
+  consentSigned: boolean;
+}
+
+export interface FlatVisitRecord {
+  flat: string;
+  residentName: string;
+  status: 'pending' | 'in-progress' | 'completed';
+  arrivalTime?: string;
+  departureTime?: string;
+}
+
+export interface StaffVisitLog {
+  id: string;
+  staffId: string;
+  staffName: string;
+  event: string;
+  flat?: string;
+  time: string;
+}
+
 export type LightingMode = 'day' | 'dusk' | 'evening';
 export type GateState = 'closed' | 'opening' | 'open' | 'closing';
 export type GateScenario = 'idle' | 'preapproved' | 'request' | 'delivery';
@@ -325,6 +362,19 @@ interface SocietyContextValue {
   simulateWrongParking: () => void;
   dispatchSecurityForWrongParking: () => void;
   resolveWrongParking: () => void;
+  // Domestic Staff & Maid Management
+  staffList: StaffProfile[];
+  maidVisits: FlatVisitRecord[];
+  staffLogs: StaffVisitLog[];
+  staffMessage: string;
+  simulateMaidEntry: () => void;
+  simulateFlatVisit: (flat: string) => void;
+  completeCurrentMaidVisit: () => void;
+  moveToNextMaidFlat: () => void;
+  simulateMaidExit: () => void;
+  toggleRevokeMaidAccess: () => void;
+  addStaffProfile: (profile: { name: string; role: StaffRole; mobile: string; flat: string }) => void;
+  resetStaffDemo: () => void;
 }
 
 const DEFAULT_VEHICLE: ActiveVehicle = {
@@ -409,6 +459,106 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     status: 'idle',
     message: 'No unauthorized parking detected.',
   });
+
+  const INITIAL_STAFF: StaffProfile[] = [
+    {
+      id: 'STF-101',
+      name: 'Sunita Patel',
+      role: 'Maid',
+      mobile: '98XXX X2410',
+      initials: 'SP',
+      avatarColor: '#E65D42',
+      verificationStatus: 'verified',
+      authorizedFlats: ['A-101', 'A-203', 'B-105'],
+      shift: 'Morning · 7:00 AM – 12:00 PM',
+      attendanceStatus: 'not-arrived',
+      consentSigned: true,
+    },
+    {
+      id: 'STF-102',
+      name: 'Ramesh Solanki',
+      role: 'Driver',
+      mobile: '97XXX X8821',
+      initials: 'RS',
+      avatarColor: '#E9A23B',
+      verificationStatus: 'verified',
+      authorizedFlats: ['A-804', 'B-502'],
+      shift: 'Full Day · 8:00 AM – 7:00 PM',
+      attendanceStatus: 'inside',
+      entryTime: '08:06:12',
+      consentSigned: true,
+    },
+    {
+      id: 'STF-103',
+      name: 'Rekha Devi',
+      role: 'Cook',
+      mobile: '99XXX X1044',
+      initials: 'RD',
+      avatarColor: '#3FA67A',
+      verificationStatus: 'verified',
+      authorizedFlats: ['A-203', 'C-301'],
+      shift: 'Morning · 6:30 AM – 11:00 AM',
+      attendanceStatus: 'exited',
+      entryTime: '06:34:08',
+      exitTime: '10:52:19',
+      consentSigned: true,
+    },
+    {
+      id: 'STF-104',
+      name: 'Kavita Parmar',
+      role: 'Nanny',
+      mobile: '98XXX X5512',
+      initials: 'KP',
+      avatarColor: '#737A76',
+      verificationStatus: 'verified',
+      authorizedFlats: ['B-105'],
+      shift: 'Day · 9:00 AM – 5:00 PM',
+      attendanceStatus: 'inside',
+      entryTime: '09:04:41',
+      consentSigned: true,
+    },
+    {
+      id: 'STF-105',
+      name: 'Mahesh Kumar',
+      role: 'Cleaner',
+      mobile: '96XXX X3902',
+      initials: 'MK',
+      avatarColor: '#E65D42',
+      verificationStatus: 'pending',
+      authorizedFlats: ['C-404'],
+      shift: 'Morning · 8:00 AM – 1:00 PM',
+      attendanceStatus: 'not-arrived',
+      consentSigned: true,
+    },
+    {
+      id: 'STF-106',
+      name: 'Dinesh Verma',
+      role: 'Other',
+      mobile: '95XXX X7780',
+      initials: 'DV',
+      avatarColor: '#5C6560',
+      verificationStatus: 'expired',
+      authorizedFlats: ['A-502'],
+      shift: 'On-Call · Car Wash',
+      attendanceStatus: 'not-arrived',
+      consentSigned: false,
+    },
+  ];
+
+  const INITIAL_MAID_VISITS: FlatVisitRecord[] = [
+    { flat: 'A-101', residentName: 'Desai Family', status: 'pending' },
+    { flat: 'A-203', residentName: 'Kulkarni Family', status: 'pending' },
+    { flat: 'B-105', residentName: 'Verma Family', status: 'pending' },
+  ];
+
+  const [staffList, setStaffList] = useState<StaffProfile[]>(INITIAL_STAFF);
+  const [maidVisits, setMaidVisits] = useState<FlatVisitRecord[]>(INITIAL_MAID_VISITS);
+  const [staffLogs, setStaffLogs] = useState<StaffVisitLog[]>([
+    { id: 'sl-1', staffId: 'STF-102', staffName: 'Ramesh Solanki', event: 'Society Entry Verified', time: '08:06:12' },
+    { id: 'sl-2', staffId: 'STF-104', staffName: 'Kavita Parmar', event: 'Flat B-105 Check-In', flat: 'B-105', time: '09:07:15' },
+    { id: 'sl-3', staffId: 'STF-103', staffName: 'Rekha Devi', event: 'Society Exit Recorded', time: '10:52:19' },
+  ]);
+  const [staffMessage, setStaffMessage] = useState('Morning shift ready. Click “Simulate Maid Entry” to start Sunita Patel’s scenario.');
 
   const timersRef = useRef<number[]>([]);
   const clearTimers = () => {
@@ -1384,6 +1534,189 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     ]);
   }, [wrongParkingAlert.slotId, wrongParkingAlert.intruderPlate, wrongParkingAlert.ownerFlat]);
 
+  const simulateMaidEntry = useCallback(() => {
+    const sunita = staffList.find((s) => s.id === 'STF-101');
+    if (sunita?.verificationStatus === 'revoked') {
+      soundEngine.playReject();
+      setStaffMessage('ACCESS DENIED: Sunita Patel (STF-101) access is currently REVOKED.');
+      setStaffLogs((prev) => [
+        { id: `sl-${Date.now()}`, staffId: 'STF-101', staffName: 'Sunita Patel', event: 'Entry Blocked (Revoked Access)', time: nowTimeStr() },
+        ...prev.slice(0, 14),
+      ]);
+      return;
+    }
+    const ts = nowTimeStr();
+    soundEngine.playApprove();
+    setStaffList((prev) =>
+      prev.map((s) =>
+        s.id === 'STF-101' ? { ...s, attendanceStatus: 'inside', entryTime: ts, exitTime: undefined } : s
+      )
+    );
+    setStaffLogs((prev) => [
+      { id: `sl-${Date.now()}`, staffId: 'STF-101', staffName: 'Sunita Patel', event: 'Gate Entry Verified (Authorized: A-101, A-203, B-105)', time: ts },
+      ...prev.slice(0, 14),
+    ]);
+    setGateLogs((logs) => [
+      {
+        id: `stf-in-${Date.now()}`,
+        timestamp: ts,
+        vehicleNumber: 'STAFF-PASS',
+        visitorName: 'Sunita Patel (Maid · STF-101)',
+        type: 'Pre-Approved',
+        flat: 'A-101, A-203, B-105',
+        decision: 'Approved',
+      },
+      ...logs.slice(0, 14),
+    ]);
+    setStaffMessage(`Sunita Patel verified at main gate at ${ts}. Ready for authorized flat visits.`);
+  }, [staffList]);
+
+  const simulateFlatVisit = useCallback((flat: string) => {
+    const ts = nowTimeStr();
+    soundEngine.playScan();
+    setStaffList((prev) =>
+      prev.map((s) =>
+        s.id === 'STF-101' && s.attendanceStatus === 'not-arrived'
+          ? { ...s, attendanceStatus: 'inside', entryTime: ts }
+          : s
+      )
+    );
+    setMaidVisits((prev) =>
+      prev.map((v) => {
+        if (v.flat === flat) return { ...v, status: 'in-progress', arrivalTime: v.arrivalTime || ts };
+        if (v.status === 'in-progress') return { ...v, status: 'completed', departureTime: ts };
+        return v;
+      })
+    );
+    setStaffLogs((prev) => [
+      { id: `sl-${Date.now()}`, staffId: 'STF-101', staffName: 'Sunita Patel', event: `Arrived at Flat ${flat} (Resident Notified)`, flat, time: ts },
+      ...prev.slice(0, 14),
+    ]);
+    setStaffMessage(`Visit started at Flat ${flat} (${ts}). Only Flat ${flat} resident received arrival alert.`);
+  }, []);
+
+  const completeCurrentMaidVisit = useCallback(() => {
+    const ts = nowTimeStr();
+    let completedFlat = '';
+    setMaidVisits((prev) =>
+      prev.map((v) => {
+        if (v.status === 'in-progress') {
+          completedFlat = v.flat;
+          return { ...v, status: 'completed', departureTime: ts };
+        }
+        return v;
+      })
+    );
+    if (completedFlat) {
+      soundEngine.playApprove();
+      setStaffLogs((prev) => [
+        { id: `sl-${Date.now()}`, staffId: 'STF-101', staffName: 'Sunita Patel', event: `Completed Visit at Flat ${completedFlat}`, flat: completedFlat, time: ts },
+        ...prev.slice(0, 14),
+      ]);
+      setStaffMessage(`Flat ${completedFlat} visit completed at ${ts}. Ready for next flat or exit.`);
+    } else {
+      setStaffMessage('No active in-progress flat visit. Click a flat visit button first.');
+    }
+  }, []);
+
+  const moveToNextMaidFlat = useCallback(() => {
+    const next = maidVisits.find((v) => v.status === 'pending');
+    if (next) {
+      simulateFlatVisit(next.flat);
+    } else {
+      completeCurrentMaidVisit();
+      setStaffMessage('All 3 authorized flat visits complete! Ready to simulate society exit.');
+    }
+  }, [maidVisits, simulateFlatVisit, completeCurrentMaidVisit]);
+
+  const simulateMaidExit = useCallback(() => {
+    const ts = nowTimeStr();
+    soundEngine.playClick();
+    setMaidVisits((prev) =>
+      prev.map((v) => (v.status === 'in-progress' ? { ...v, status: 'completed', departureTime: ts } : v))
+    );
+    setStaffList((prev) =>
+      prev.map((s) => (s.id === 'STF-101' ? { ...s, attendanceStatus: 'exited', exitTime: ts } : s))
+    );
+    setStaffLogs((prev) => [
+      { id: `sl-${Date.now()}`, staffId: 'STF-101', staffName: 'Sunita Patel', event: 'Society Exit · Attendance Session Closed', time: ts },
+      ...prev.slice(0, 14),
+    ]);
+    setGateLogs((logs) => [
+      {
+        id: `stf-out-${Date.now()}`,
+        timestamp: ts,
+        vehicleNumber: 'STAFF-PASS',
+        visitorName: 'Sunita Patel (Maid Exit)',
+        type: 'Exit',
+        flat: 'Attendance Closed',
+        decision: 'Exited',
+      },
+      ...logs.slice(0, 14),
+    ]);
+    setStaffMessage(`Sunita Patel exited society at ${ts}. Attendance session closed across all dashboards.`);
+  }, []);
+
+  const toggleRevokeMaidAccess = useCallback(() => {
+    soundEngine.playReject();
+    setStaffList((prev) =>
+      prev.map((s) => {
+        if (s.id !== 'STF-101') return s;
+        const nextVer: StaffVerification = s.verificationStatus === 'revoked' ? 'verified' : 'revoked';
+        setStaffMessage(
+          nextVer === 'revoked'
+            ? 'Sunita Patel (STF-101) access REVOKED. Security gate will block entry.'
+            : 'Sunita Patel (STF-101) access RESTORED to Verified.'
+        );
+        return { ...s, verificationStatus: nextVer };
+      })
+    );
+  }, []);
+
+  const addStaffProfile = useCallback(
+    (profile: { name: string; role: StaffRole; mobile: string; flat: string }) => {
+      if (!profile.name.trim()) return;
+      const id = `STF-${107 + staffList.length}`;
+      const initials = profile.name
+        .split(' ')
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+      soundEngine.playApprove();
+      setStaffList((prev) => [
+        ...prev,
+        {
+          id,
+          name: profile.name.trim(),
+          role: profile.role,
+          mobile: profile.mobile || '98XXX X0000',
+          initials: initials || 'ST',
+          avatarColor: '#E9A23B',
+          verificationStatus: 'verified',
+          authorizedFlats: [profile.flat || 'A-101'],
+          shift: 'Morning · 8:00 AM – 12:00 PM',
+          attendanceStatus: 'not-arrived',
+          consentSigned: true,
+        },
+      ]);
+      setStaffMessage(`Registered ${profile.name} (${profile.role}) for Flat ${profile.flat || 'A-101'}.`);
+    },
+    [staffList.length]
+  );
+
+  const resetStaffDemo = useCallback(() => {
+    soundEngine.playClick();
+    setStaffList(INITIAL_STAFF);
+    setMaidVisits(INITIAL_MAID_VISITS);
+    setStaffLogs([
+      { id: 'sl-1', staffId: 'STF-102', staffName: 'Ramesh Solanki', event: 'Society Entry Verified', time: '08:06:12' },
+      { id: 'sl-2', staffId: 'STF-104', staffName: 'Kavita Parmar', event: 'Flat B-105 Check-In', flat: 'B-105', time: '09:07:15' },
+      { id: 'sl-3', staffId: 'STF-103', staffName: 'Rekha Devi', event: 'Society Exit Recorded', time: '10:52:19' },
+    ]);
+    setStaffMessage('Staff demo reset. Ready for Sunita Patel’s morning entry scenario.');
+  }, []);
+
   const resetHardwareDemo = useCallback(() => {
     clearTimers();
     soundEngine.playClick();
@@ -1503,6 +1836,18 @@ export const SocietyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         simulateWrongParking,
         dispatchSecurityForWrongParking,
         resolveWrongParking,
+        staffList,
+        maidVisits,
+        staffLogs,
+        staffMessage,
+        simulateMaidEntry,
+        simulateFlatVisit,
+        completeCurrentMaidVisit,
+        moveToNextMaidFlat,
+        simulateMaidExit,
+        toggleRevokeMaidAccess,
+        addStaffProfile,
+        resetStaffDemo,
       }}
     >
       {children}

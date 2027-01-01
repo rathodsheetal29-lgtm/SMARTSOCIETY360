@@ -84,8 +84,8 @@ const CameraRig: React.FC = () => {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
 
-    // Subtle aerial breathing drift on Opening (0) and Finale (15)
-    if ((sceneIndex === 0 || sceneIndex === 15) && !isTransitioning.current) {
+    // Subtle aerial breathing drift on Opening (0) and Finale (16)
+    if ((sceneIndex === 0 || sceneIndex === 16) && !isTransitioning.current) {
       const drift = Math.sin(state.clock.elapsedTime * 0.18) * 3.5;
       const basePos = SCENES[sceneIndex].cameraPos;
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, basePos[0] + drift, dt * 0.6);
